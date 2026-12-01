@@ -14,6 +14,8 @@ services:
       - HOMEBRIDGE_CONFIG_UI_PORT=8581
     volumes:
       - ./config:/homebridge
+      - ./userdata-up:/etc/s6-overlay/s6-rc.d/userdata/up:ro
+      - ./patch-nanit.cjs:/opt/homebridge/patch-nanit.cjs:ro
     logging:
       driver: json-file
       options:
