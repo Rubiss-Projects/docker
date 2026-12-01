@@ -1,1 +1,0 @@
-foreground { /etc/s6-overlay/scripts/userdata.sh } /command/with-contenv sh -c "cd /homebridge && node /opt/homebridge/patch-nanit.cjs"
