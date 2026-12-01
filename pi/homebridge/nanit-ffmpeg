@@ -1,0 +1,28 @@
+#!/bin/bash
+# Homebridge searches /opt/homebridge/bin before the image's FFmpeg.
+# Tune only the plugin's single Nanit cloud playback input.
+args=("$@")
+input=-1
+for ((i=0; i<$#; i++)); do
+  if [[ ${args[i]} == -i ]]; then
+    if ((input >= 0)) || [[ ${args[i+1]} != rtmps://media-secured.nanit.com/nanit/* ]]; then
+      exec /usr/local/bin/ffmpeg "$@"
+    fi
+    input=$i
+  fi
+done
+if ((input < 0)); then exec /usr/local/bin/ffmpeg "$@"; fi
+
+probe=false
+duration=false
+for ((i=0; i<input; i++)); do
+  case ${args[i]} in
+    -timeout) args[i]=-rw_timeout ;;
+    -analyzeduration) duration=true ;;
+    -probesize) probe=true ;;
+  esac
+done
+extra=()
+if ! "$duration"; then extra+=(-analyzeduration 1000000); fi
+if ! "$probe"; then extra+=(-probesize 1000000); fi
+exec /usr/local/bin/ffmpeg "${args[@]:0:input}" "${extra[@]}" "${args[@]:input}"
