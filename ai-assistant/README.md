@@ -3,27 +3,21 @@
 The service runs in shared security mode. Schedules and run
 history persist in the existing `ai-assistant-data` volume.
 
-Chat, scheduled responses, and the review helper use `gpt-6.2-sol` with `medium`
-reasoning. `CODEX_MODEL` and `CODEX_REASONING_EFFORT` in the public `.env` configure
-both the assistant and reviewer through explicit Compose environment settings.
+Chat and scheduled responses default to Google Antigravity (`PROVIDER=antigravity`)
+using `gemini-4-neon` with `high` reasoning (`ANTIGRAVITY_MODEL` and
+`ANTIGRAVITY_REASONING_EFFORT` in the public `.env`, passed through Compose).
+Antigravity keeps its profile settings, OAuth credentials, and native sessions at
+`/data/antigravity/antigravity-acp` on the data volume, outside the
+`/data/workspaces` provider root.
 
-The assistant defaults to fast mode via `CODEX_FAST_MODE=true` in this deployment
-(the application default is false). Use `/fast set enabled:true|false` to override
-it for a conversation and `/fast current` to inspect its setting. Startup command
-registration remains enabled to publish these slash commands.
+The review helper (`ai-assistant-reviewer`) and any sessions pinned to Codex
+continue to use `gpt-6.2-sol` with `medium` reasoning (`CODEX_MODEL` and
+`CODEX_REASONING_EFFORT` in `.env`, with `CODEX_FAST_MODE=true` for Codex chat
+sessions). Startup command registration remains enabled to publish slash commands.
 
-Codex stays the provider (`PROVIDER=codex`). The image also includes the Claude
-Agent SDK provider, which reports itself unauthenticated here because no Anthropic
-credential is configured. To switch later, add `ANTHROPIC_API_KEY`, or a
-`CLAUDE_CODE_OAUTH_TOKEN` from `claude setup-token` on another machine, to the
-git-crypt encrypted `.env.secret`, set `PROVIDER=claude` in `.env`, and recreate the
-assistant. `CLAUDE_MODEL` (default `claude-sonnet-5-5`), `CLAUDE_REASONING_EFFORT`
-(default `medium`) and `CLAUDE_FAST_MODE` (default `false`) can be added to `.env`.
-Claude keeps its config and sessions at `/data/.claude` on the data volume, outside
-the `/data/workspaces` provider root. Leave `CLAUDE_CONFIG_DIR` unset, or keep it
-absolute and outside that root; otherwise shared-mode Claude turns are refused.
-Conversations pinned with `/provider set` keep their provider, and Codex history
-does not carry over to Claude. The review worker always uses Codex.
+The image also includes the Codex and Claude Agent SDK providers. Conversations
+pinned with `/provider set` keep their provider, and native session history does
+not carry over across providers. The review worker always uses Codex.
 
 GitHub contributions are enabled for everyone already allowed to chat with the
 bot. Users can ask for a draft PR in `Rubiss-Projects/ai-assistant` or
