@@ -1,6 +1,6 @@
 services:
   ai-assistant:
-    image: ghcr.io/rubiss-projects/ai-assistant:v1.31.0@sha256:62f975cf37da0587af8593d33c87872fcd19e0fd5816ea481fdb667a3af1ec55
+    image: ghcr.io/rubiss-projects/ai-assistant:v1.31.1@sha256:6e1d28fca1a85577d222981d39bd2298078fca7e020bf0f175ff4c21fa23702f
     container_name: ai-assistant
     restart: unless-stopped
     # Let scheduled inference finish within its default 10-minute timeout, plus cleanup.
@@ -64,7 +64,7 @@ services:
       - browser-control
 
   browser:
-    image: ghcr.io/rubiss-projects/ai-assistant:v1.31.0@sha256:62f975cf37da0587af8593d33c87872fcd19e0fd5816ea481fdb667a3af1ec55
+    image: ghcr.io/rubiss-projects/ai-assistant:v1.31.1@sha256:6e1d28fca1a85577d222981d39bd2298078fca7e020bf0f175ff4c21fa23702f
     container_name: ai-assistant-browser
     entrypoint: ["node", "/app/dist/src/browserWorker.js"]
     restart: unless-stopped
@@ -89,7 +89,7 @@ services:
       - browser-egress
 
   reviewer:
-    image: ghcr.io/rubiss-projects/ai-assistant:v1.31.0@sha256:62f975cf37da0587af8593d33c87872fcd19e0fd5816ea481fdb667a3af1ec55
+    image: ghcr.io/rubiss-projects/ai-assistant:v1.31.1@sha256:6e1d28fca1a85577d222981d39bd2298078fca7e020bf0f175ff4c21fa23702f
     container_name: ai-assistant-reviewer
     entrypoint: ["node", "/app/dist/src/reviewWorker.js"]
     restart: unless-stopped
