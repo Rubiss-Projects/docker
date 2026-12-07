@@ -45,25 +45,36 @@ const replacement = `                const identifier = data.where.find((w) =>
                     ],
                 });`;
 
-const scopedSourceHash = 'a87b4363b061c556d1dc334efa5ef337eb86c5eaf0bc5a7d5a14b415433b378f';
-const scopedPatchedHash = 'fb6f7b6e55b83c978d9da42c42d7ade13107bf68b1d305a4cdb60279d1158227';
+const variants = [
+  { source: sourceHash, patched: patchedHash, scoped: false },
+  {
+    source: 'a87b4363b061c556d1dc334efa5ef337eb86c5eaf0bc5a7d5a14b415433b378f',
+    patched: 'fb6f7b6e55b83c978d9da42c42d7ade13107bf68b1d305a4cdb60279d1158227',
+    scoped: true,
+  },
+  {
+    source: '5d4c17f5972acc868da278e37c938b7ad2ee5ffe723e0bbf9320a23f4cc6e189',
+    patched: '1207822a19eb93739f63c270269efdf0a8c77168fbd273edf565e0b7401ea448',
+    scoped: true,
+  },
+];
 
 export function transform(source) {
   const digest = sha(source);
-  const scoped = digest === scopedSourceHash;
-  if (digest === patchedHash || digest === scopedPatchedHash) return source;
-  if (!scoped && digest !== sourceHash) throw new Error('Unsupported Tracearr auth module; review login compatibility before upgrading');
+  if (variants.some((variant) => variant.patched === digest)) return source;
+  const variant = variants.find((entry) => entry.source === digest);
+  if (!variant) throw new Error('Unsupported Tracearr auth module; review login compatibility before upgrading');
   const anchor = "import { randomUUID } from 'node:crypto';";
   const imports = "\nimport { and as loginAnd, inArray as loginInArray, sql as loginSql } from 'drizzle-orm';";
   let output = source;
   for (const [before, after] of [[anchor, anchor + imports], [lookup, guardedLookup], [original, replacement]]) {
-    const from = scoped ? before.replace(/^    /gm, '') : before;
-    const to = scoped ? after.replace(/^    /gm, '') : after;
+    const from = variant.scoped ? before.replace(/^    /gm, '') : before;
+    const to = variant.scoped ? after.replace(/^    /gm, '') : after;
     if (output.split(from).length !== 2) throw new Error('Unexpected Tracearr auth patch anchor');
     output = output.replace(from, to);
   }
   output = '// tracearr-login-case-compat-v1\n' + output;
-  if (sha(output) !== (scoped ? scopedPatchedHash : patchedHash)) throw new Error('Unexpected Tracearr auth patch output');
+  if (sha(output) !== variant.patched) throw new Error('Unexpected Tracearr auth patch output');
   return output;
 }
 
