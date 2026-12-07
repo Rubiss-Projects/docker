@@ -1,5 +1,5 @@
 // Compatibility for the Seerr books fork; remove when Tracearr supports it upstream.
-// Only reviewed modules through Tracearr 3.2.1 are accepted. Image updates must review this patch.
+// Only reviewed modules through Tracearr 3.3.0 are accepted. Image updates must review this patch.
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, renameSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -26,6 +26,7 @@ export const patches = [
   {
     file: 'sync.js',
     hashes: [
+      'a8cc1e543207164278fd9c9f72781e9583e527a21ee1cf6fcf34a80a4a900a5d',
       '6a60f68d01b94e9e99f1b092ae816d83c1f30ab4f0b4228c1c584af034433f5d',
       '577a716f72a0225be63d4aefbc9095d5ce9a7ce77c30389321be1c9b226ae519',
       // 2.8.3 records the Seerr version during sync; 3.1.1 ships the identical module.
