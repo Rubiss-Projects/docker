@@ -1,6 +1,8 @@
 import copy
+import errno
 import json
 from pathlib import Path
+import ssl
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -73,43 +75,70 @@ class RestoreSelectionTests(unittest.TestCase):
             sample.assert_not_called()
 
 
-class LocalUpsReadinessTests(unittest.TestCase):
-    def test_delayed_driver_readiness_waits_for_online_status(self):
-        with patch.dict(restore.os.environ, {'NATIVE_UPS_HOST': '127.0.0.1'}), \
-                patch.object(restore, 'require_no_shutdown_intent') as intent, \
-                patch.object(restore, 'sample', side_effect=[OSError('starting'), ValueError('not ready'), 'OL CHRG']), \
-                patch.object(restore.time, 'monotonic', side_effect=[0, 1, 2]), \
-                patch.object(restore.time, 'sleep') as sleep:
-            restore.wait_for_local_ups('current-boot')
-            self.assertEqual(sleep.call_count, 2)
-            self.assertEqual(intent.call_count, 3)
+class UpsReadinessTests(unittest.TestCase):
+    def test_remote_and_local_endpoints_wait_through_transient_network_and_driver_errors(self):
+        for host in ('192.168.50.216', '127.0.0.1'):
+            with self.subTest(host=host), \
+                    patch.dict(restore.os.environ, {'NATIVE_UPS_HOST': host}), \
+                    patch.object(restore, 'require_no_shutdown_intent') as intent, \
+                    patch.object(restore, 'sample', side_effect=[
+                        OSError(errno.ENETUNREACH, 'Network is unreachable'),
+                        ValueError('not ready'),
+                        'OL CHRG',
+                    ]), \
+                    patch.object(restore.time, 'monotonic', side_effect=[0, 1, 2]), \
+                    patch.object(restore.time, 'sleep') as sleep:
+                restore.wait_for_ups_online('current-boot')
+                self.assertEqual(sleep.call_count, 2)
+                self.assertEqual(intent.call_count, 3)
 
-    def test_missing_driver_times_out_and_battery_status_holds_immediately(self):
-        with patch.dict(restore.os.environ, {'NATIVE_UPS_HOST': '127.0.0.1'}), \
+    def test_unreachable_ups_times_out_preserving_cause_and_battery_holds_immediately(self):
+        with patch.dict(restore.os.environ, {'NATIVE_UPS_HOST': '192.168.50.216'}), \
                 patch.object(restore, 'require_no_shutdown_intent'), \
-                patch.object(restore, 'sample', side_effect=OSError('unavailable')), \
-                patch.object(restore.time, 'monotonic', side_effect=[0, 45]), \
+                patch.object(restore, 'sample', side_effect=OSError(errno.ENETUNREACH, 'Network is unreachable')), \
+                patch.object(restore.time, 'monotonic', side_effect=[0, restore.INITIAL_UPS_WAIT_SECONDS]), \
                 patch.object(restore.time, 'sleep') as sleep:
-            with self.assertRaisesRegex(ValueError, 'timed out'):
-                restore.wait_for_local_ups('current-boot')
+            with self.assertRaisesRegex(ValueError, 'timed out') as exc:
+                restore.wait_for_ups_online('current-boot')
+            self.assertIsInstance(exc.exception.__cause__, OSError)
             sleep.assert_not_called()
-        with patch.dict(restore.os.environ, {'NATIVE_UPS_HOST': '127.0.0.1'}), \
+        with patch.dict(restore.os.environ, {'NATIVE_UPS_HOST': '192.168.50.216'}), \
                 patch.object(restore, 'require_no_shutdown_intent'), \
                 patch.object(restore, 'sample', return_value='OB'), \
                 patch.object(restore.time, 'sleep') as sleep:
             with self.assertRaisesRegex(ValueError, 'not on utility'):
-                restore.wait_for_local_ups('current-boot')
+                restore.wait_for_ups_online('current-boot')
+            sleep.assert_not_called()
+
+    def test_tls_verification_failure_holds_immediately_without_retrying(self):
+        with patch.dict(restore.os.environ, {'NATIVE_UPS_HOST': '192.168.50.216'}), \
+                patch.object(restore, 'require_no_shutdown_intent'), \
+                patch.object(restore, 'sample', side_effect=ssl.SSLCertVerificationError('bad cert')) as sample, \
+                patch.object(restore.time, 'sleep') as sleep:
+            with self.assertRaisesRegex(ValueError, 'TLS verification failed'):
+                restore.wait_for_ups_online('current-boot')
+            sample.assert_called_once()
             sleep.assert_not_called()
 
     def test_shutdown_intent_interrupts_readiness_before_any_next_probe(self):
-        with patch.dict(restore.os.environ, {'NATIVE_UPS_HOST': '127.0.0.1'}), \
+        with patch.dict(restore.os.environ, {'NATIVE_UPS_HOST': '192.168.50.216'}), \
                 patch.object(restore, 'require_no_shutdown_intent', side_effect=[None, ValueError('already committed')]), \
                 patch.object(restore, 'sample', side_effect=OSError('starting')) as sample, \
                 patch.object(restore.time, 'monotonic', side_effect=[0, 1]), \
                 patch.object(restore.time, 'sleep'):
             with self.assertRaisesRegex(ValueError, 'already committed'):
-                restore.wait_for_local_ups('current-boot')
+                restore.wait_for_ups_online('current-boot')
             sample.assert_called_once()
+
+    def test_zero_timeout_recheck_does_not_sleep_on_failure(self):
+        with patch.object(restore, 'require_no_shutdown_intent'), \
+                patch.object(restore, 'sample', side_effect=OSError('unreachable')) as sample, \
+                patch.object(restore.time, 'monotonic', side_effect=[10, 10]), \
+                patch.object(restore.time, 'sleep') as sleep:
+            with self.assertRaisesRegex(ValueError, 'timed out'):
+                restore.require_online('current-boot', timeout=0)
+            sample.assert_called_once()
+            sleep.assert_not_called()
 
 
 if __name__ == '__main__':

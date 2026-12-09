@@ -78,11 +78,14 @@ still allows the existing protective shutdown to proceed.
 
 `nas-migration-ups-restore.service` runs once after Docker starts and before the
 HTTPS startup helper. It requires a previous-boot manifest, confirmed utility
-power, unchanged container/image/Compose identities, and native mount/policy
-admission for every affected project. It starts only the saved stopped IDs,
-checks utility power again before each start, and records completion. Missing
-or changed identities hold recovery for operator reconciliation. Dormant stacks
-and unmanaged temporary containers are excluded.
+power (waiting up to 60 seconds initially and 30 seconds on per-container
+rechecks for transient boot-time link flaps or driver startup delays while
+immediately holding on battery/critical status, TLS verification errors, or a
+current-boot shutdown intent), unchanged container/image/Compose identities, and
+native mount/policy admission for every affected project. It starts only the
+saved stopped IDs, checks utility power again before each start, and records
+completion. Missing or changed identities hold recovery for operator
+reconciliation. Dormant stacks and unmanaged temporary containers are excluded.
 
 Pending identities survive a second outage during partial recovery. A new
 shutdown intent on the current boot holds further starts, including if utility

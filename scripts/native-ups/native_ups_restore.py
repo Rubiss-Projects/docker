@@ -5,11 +5,15 @@ import os
 from pathlib import Path
 import re
 import socket
+import ssl
 import stat
 import subprocess
 import time
 
 from native_ups_guard import ROOT, decision, manifest_lock, sample, write_state
+
+INITIAL_UPS_WAIT_SECONDS = 60
+RECHECK_UPS_WAIT_SECONDS = 30
 
 
 def select_stopped(manifest, current, policy, boot):
@@ -64,30 +68,41 @@ def require_no_shutdown_intent(boot):
         raise ValueError('UPS shutdown is already committed on this boot')
 
 
-def require_online(boot):
-    require_no_shutdown_intent(boot)
-    if decision(sample(), 0) != 'online':
-        raise ValueError('UPS recovery held until utility power is confirmed')
+def wait_for_ups_online(boot, *, timeout=INITIAL_UPS_WAIT_SECONDS):
+    """Wait up to timeout seconds for the configured UPS endpoint to confirm utility power.
 
-
-def wait_for_local_ups(boot):
-    """Allow the local USB driver up to 45 seconds to publish fresh utility status."""
-    if os.environ.get('NATIVE_UPS_HOST') != '127.0.0.1':
-        return
-    deadline = time.monotonic() + 45
+    Retries transient boot-time network flaps or driver startup delays until the
+    deadline, while immediately holding on battery/critical status, TLS
+    verification errors, or a current-boot shutdown intent.
+    """
+    deadline = time.monotonic() + timeout
+    last_error = None
     while True:
         require_no_shutdown_intent(boot)
         try:
             outcome = decision(sample(), 0)
-        except (OSError, ValueError):
+            last_error = None
+        except ssl.SSLCertVerificationError as error:
+            raise ValueError('UPS TLS verification failed; retain recovery manifest') from error
+        except (OSError, ValueError) as error:
             outcome = 'unknown'
+            last_error = error
         if outcome == 'online':
             return
         if outcome != 'unknown':
-            raise ValueError('UPS recovery held: local UPS is not on utility power')
-        if time.monotonic() >= deadline:
-            raise ValueError('Local UPS readiness timed out; retain recovery manifest')
-        time.sleep(1)
+            raise ValueError('UPS recovery held: UPS is not on utility power')
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            message = 'UPS readiness timed out; retain recovery manifest'
+            if last_error is not None:
+                raise ValueError(message) from last_error
+            raise ValueError(message)
+        time.sleep(min(1, remaining))
+
+
+def require_online(boot, *, timeout=RECHECK_UPS_WAIT_SECONDS):
+    """Confirm utility power, tolerating brief transient probe failures up to timeout."""
+    wait_for_ups_online(boot, timeout=timeout)
 
 
 def main():
@@ -101,8 +116,7 @@ def main():
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         manifest = load_manifest(path)
         boot = Path('/proc/sys/kernel/random/boot_id').read_text().strip()
-        wait_for_local_ups(boot)
-        require_online(boot)
+        wait_for_ups_online(boot)
         ids = [c['id'] for c in manifest['containers']]
         if not ids or any(not re.fullmatch('[0-9a-f]{64}', cid) for cid in ids):
             raise ValueError('UPS recovery requires exact saved container IDs')
@@ -127,8 +141,9 @@ def main():
         after = json.loads(subprocess.check_output(['docker', 'inspect', *ids], timeout=15))
         if select_stopped(manifest, after, policy, boot):
             raise ValueError('UPS recovery has containers still stopped')
+        require_online(boot)
         with manifest_lock():
-            require_online(boot)
+            require_online(boot, timeout=0)
             if load_manifest(path) != manifest:
                 raise ValueError('Pending UPS recovery changed; retain it for reconciliation')
             write_state(ROOT / 'restore-result.json',
