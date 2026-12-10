@@ -3,7 +3,7 @@
 services:
   glances:
     container_name: glances-pi
-    image: nicolargo/glances:latest-full@sha256:ed5ea7545b91f06debb7c497859fcdfa4ef2da51ba3d1bc5625cf9f74724b912
+    image: nicolargo/glances:latest-full@sha256:cba4ead5305e6fbfa1c40c2c048a5538649b26eacc383217f82b5af1997368dc
     ports:
       - "61208:61208"
     environment:
