@@ -309,50 +309,6 @@
             "ruleGroups": []
           },
           {
-            "name": "Sunday Edge",
-            "checks": [
-              {
-                "monitor": 234,
-                "name": "Sunday-Edge",
-                "secondary": false
-              },
-              {
-                "monitor": 235,
-                "name": "Sunday-Edge-Analytics",
-                "secondary": true
-              },
-              {
-                "monitor": 237,
-                "name": "Sunday-Edge-Maintenance",
-                "secondary": true
-              },
-              {
-                "monitor": 238,
-                "name": "Sunday-Edge-Research",
-                "secondary": true
-              }
-            ],
-            "dependencies": [
-              "Hosts & containers"
-            ],
-            "ruleGroups": [
-              {
-                "name": "sunday-edge-dfs-workers",
-                "expected": [
-                  "sunday_edge_dfs_autoscaler_stale",
-                  "sunday_edge_dfs_worker_pool_degraded",
-                  "sunday_edge_dfs_worker_failures",
-                  "sunday_edge_dfs_worker_poll_errors",
-                  "sunday_edge_dfs_worker_restarts",
-                  "sunday_edge_dfs_worker_stalled",
-                  "sunday_edge_dfs_worker_memory_pressure",
-                  "sunday_edge_dfs_cp_recovery_down",
-                  "sunday_edge_dfs_cp_recovery_stale"
-                ]
-              }
-            ]
-          },
-          {
             "name": "Automation & AI",
             "checks": [
               {
@@ -408,12 +364,12 @@
                 "secondary": true
               },
               {
-                "name": "Internet reachability · Google",
+                "name": "Internet reachability \u00b7 Google",
                 "monitor": 259,
                 "secondary": true
               },
               {
-                "name": "Internet reachability · Cloudflare",
+                "name": "Internet reachability \u00b7 Cloudflare",
                 "monitor": 261,
                 "secondary": true
               }

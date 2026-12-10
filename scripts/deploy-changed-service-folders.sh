@@ -25,7 +25,6 @@ KUMA_MAINTENANCE_TTL_MINUTES=${DOCKER_DEPLOY_KUMA_MAINTENANCE_TTL_MINUTES:-120}
 CRITICAL_STACK_ORDER=(socket-proxy uptime-kuma plex swag)
 PRIORITY_STACK_ORDER=(tracearr snmp-exporter)
 KUMA_MAINTENANCE_IDS=()
-GRAFANA_MAINTENANCE_TOKEN=
 
 DRY_RUN=false
 if [[ "${1:-}" == "--dry-run" ]]; then
@@ -330,19 +329,6 @@ verify_stack_readiness() {
       docker exec ai-assistant-reviewer curl -fsS --max-time 5 --unix-socket /review-control/review.sock http://localhost/health >/dev/null \
         || die "AI Assistant review socket health probe failed"
       ;;
-    sunday-edge)
-      # Compose-generated replica names cannot be inferred from service keys.
-      # Check the actual containers, and require all configured replicas.
-      local expected actual container
-      local -a containers=()
-      expected=$(compose config --format json | jq '[.services[] | (.scale // .deploy.replicas // 1)] | add')
-      mapfile -t containers < <(compose ps --all --quiet)
-      actual=${#containers[@]}
-      [[ "$actual" -eq "$expected" ]] || die "Sunday Edge has $actual containers; expected $expected"
-      for container in "${containers[@]}"; do
-        wait_container_ready "$container" 180
-      done
-      ;;
     socket-proxy)
       wait_container_ready socket-proxy 180
       ;;
@@ -460,12 +446,6 @@ cleanup_kuma_maintenance() {
   local status=$?
   local helper="$REPO_DIR/scripts/kuma-maintenance.py"
   local maintenance_id
-
-  if [[ -n "$GRAFANA_MAINTENANCE_TOKEN" ]]; then
-    if ! python3 "$REPO_DIR/scripts/grafana-maintenance.py" stop "$GRAFANA_MAINTENANCE_TOKEN"; then
-      log "Unable to end Grafana maintenance; silences will expire automatically"
-    fi
-  fi
 
   if [[ ${#KUMA_MAINTENANCE_IDS[@]} -gt 0 && -f "$helper" && "$DRY_RUN" != "true" ]]; then
     for maintenance_id in "${KUMA_MAINTENANCE_IDS[@]}"; do
@@ -646,9 +626,6 @@ deploy_stack() {
     cd "$stack_path"
     compose config --quiet
 
-    if [[ "$stack_dir" == "sunday-edge" ]]; then
-      run python3 "$REPO_DIR/scripts/login-sunday-edge-registry.py"
-    fi
     run compose pull --ignore-buildable
 
     if [[ "$DEPLOY_START_STOPPED" != "true" ]]; then
@@ -695,9 +672,6 @@ deploy_stack() {
           docker exec swag python3 /app/auto-uptime-kuma.py
           ;;
       esac
-      if [[ "$stack_dir" == "sunday-edge" ]]; then
-        python3 "$REPO_DIR/scripts/sunday-edge-autoscale.py" --reset-control
-      fi
     fi
   )
 }
@@ -830,13 +804,6 @@ main() {
   log "Uptime Kuma maintenance targets: ${kuma_targets[*]}"
 
   trap cleanup_kuma_maintenance EXIT
-  if [[ "$DRY_RUN" == "true" ]]; then
-    log "DRY RUN: would create Grafana maintenance for affected Sunday Edge services"
-  else
-    GRAFANA_MAINTENANCE_TOKEN=$(python3 "$REPO_DIR/scripts/grafana-maintenance.py" start \
-      --ttl-minutes "$KUMA_MAINTENANCE_TTL_MINUTES" --reason "deploy ${plan_parts[*]}" \
-      "${service_dirs_sorted[@]}") || die "Unable to establish Grafana maintenance before deployment"
-  fi
   start_kuma_maintenance "deploy ${plan_parts[*]}" "${kuma_targets[@]}"
 
   for service_dir in "${service_dirs_sorted[@]}"; do

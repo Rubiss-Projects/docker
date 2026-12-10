@@ -22,7 +22,6 @@ define(['react', '@grafana/data', '@grafana/runtime'], function (React, sdk, run
       const url = uid ? '/d/' + encodeURIComponent(uid) + '/_?' + range +
         (panel ? '&viewPanel=' + encodeURIComponent(panel) : '') :
         check.rule === 'autobrr_irc_channel_unmonitored' ? '/d/autobrr-metrics/_?' + range :
-        check.rule === 'sunday_edge_dfs_autoscaler_stale' ? '/d/sunday-edge-dfs-compute/_?' + range :
         '/alerting/grafana/' + encodeURIComponent(check.rule) + '/view';
       const observed = Date.parse(rule.lastEvaluation);
       const row = (level, status) => result(check, level, status, url, observed);

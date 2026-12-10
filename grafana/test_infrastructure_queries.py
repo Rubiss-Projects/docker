@@ -14,10 +14,6 @@ def fixture():
         data = yaml.safe_load((ROOT / 'grafana/provisioning/alerting' / name).read_text())
         rules.update({rule['uid']: rule['data'][0]['model']['expr']
                       for group in data['groups'] for rule in group['rules']})
-    import json
-    dashboard = json.loads((ROOT / 'grafana/dashboards/Sunday Edge/sunday-edge-dfs-compute.json').read_text())
-    rules.update({'sunday_' + str(panel['id']): panel['targets'][0]['expr']
-                  for panel in dashboard['panels'] if panel['id'] in [6, 7]})
 
     def case(name, uid, series, expected, eval_time='2m'):
         return {'name': name, 'interval': '1m',
@@ -63,10 +59,6 @@ def fixture():
               ('up{job="node-exporter",instance="ben-server"}', 1)],
              [('{job="node-exporter",instance="ben-server"}', 0),
               ('{job="node-exporter-pi",instance="raspberry-pi"}', 0)]),
-        case('Idle healthy DFS collection shows zero throughput', 'sunday_7',
-             [('up{job="sunday-edge-dfs-workers",instance="worker-1"}', 1)], [('{}', 0)]),
-        case('Failed DFS collection never shows idle throughput', 'sunday_7',
-             [('up{job="sunday-edge-dfs-workers",instance="worker-1"}', 0)], []),
     ]
     storage_series = [(pool, 0),
                       ('storagepoolFreeSize{job="qnap-snmp",instance="qnap-nas"}', 100),

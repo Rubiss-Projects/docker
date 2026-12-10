@@ -17,10 +17,9 @@ n8n is a fair-code licensed workflow automation tool that allows you to connect 
 
 ## Native workflows and recovery
 
-The only retained workflow is Sunday Edge worker autoscaling. Native startup
-uses the admitted wrapper and exact published workflow identity; it does not
-import or activate every export. Preserve its encrypted SSH credential and
-existing n8n database. Workflow changes need deliberate admission.
+Sunday Edge worker autoscaling has been retired along with the Sunday Edge
+stack. Preserve the existing n8n database; workflow changes need deliberate
+admission.
 
 The owner retired the former Uptime Kuma-triggered container restarts,
 Transmission watchdog, IRC recovery loops and automatic torrent cleanup.
@@ -77,27 +76,6 @@ python3 scripts/native-deploy/compose.py --stack n8n -- restart n8n
 n8n can connect to all services in this infrastructure:
 - **Plex**: Automate media library management
 - **Bitwarden**: Password management automation
-
-## Sunday Edge autoscaling
-
-`workflows/sunday-edge-autoscale-workflow.json` runs every 30 seconds using the
-encrypted `sundayEdgeHostSsh` SSH credential. The fixed
-`sunday-edge-autoscale-native` command invokes the installed root-controlled native
-controller, whose source is `scripts/sunday-edge-autoscale.py`. It shares the
-native deployment lock and routes Compose operations through native admission;
-overlapping executions skip safely. The result node converts a nonzero SSH exit
-into a failed workflow execution. See `sunday-edge/AGENTS.md` for limits, drains,
-pause, source promotion and validation. No new Docker API privileges are granted.
-
-The dedicated `sshPrivateKey` stays in n8n's encrypted credential store. Preserve
-the native SSH account's existing `restrict,command="/usr/local/sbin/n8n-sunday-autoscale-ssh-entry"`
-key restriction and exact sudoers commands. The entry point permits only the fixed
-controller command and its dry run, including the SSH node's literal `cd '.' ;`
-prefix. Other commands and forwarding must be refused. Its two shell sources are
-in `scripts/native-sunday-edge/`; no Windows OpenSSH or PowerShell wrapper remains.
-The workflow invokes the restricted host controller over SSH. n8n has no Docker
-proxy attachment or writable autobrr/cross-seed mount. Its workflow export is
-read-only; application writes stay in its existing configuration directory.
 
 ## Security Notes
 

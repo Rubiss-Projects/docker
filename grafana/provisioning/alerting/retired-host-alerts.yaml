@@ -35,6 +35,26 @@ deleteRules:
   uid: native_host_memory_low
 - orgId: 1
   uid: native_host_root_disk_high
+- orgId: 1
+  uid: sunday_edge_dfs_autoscaler_stale
+- orgId: 1
+  uid: sunday_edge_dfs_worker_pool_degraded
+- orgId: 1
+  uid: sunday_edge_dfs_worker_failures
+- orgId: 1
+  uid: sunday_edge_dfs_worker_poll_errors
+- orgId: 1
+  uid: sunday_edge_dfs_worker_restarts
+- orgId: 1
+  uid: sunday_edge_dfs_worker_stalled
+- orgId: 1
+  uid: sunday_edge_dfs_worker_memory_pressure
+- orgId: 1
+  uid: sunday_edge_dfs_cp_recovery_down
+- orgId: 1
+  uid: sunday_edge_dfs_cp_recovery_stale
+- orgId: 1
+  uid: sunday_edge_dfs_checkpoint_recovery_down
 deleteMuteTimes:
 - orgId: 1
   name: transmission-windows-nightly
