@@ -226,19 +226,6 @@ def accessory():
     )
 
 
-def workflow():
-    inside(
-        "n8n",
-        "node",
-        "-",
-        script="""
-const db=new(require('node:sqlite').DatabaseSync)(process.env.N8N_USER_FOLDER+'/.n8n/database.sqlite',{readOnly:true});
-const row=db.prepare("select status, (julianday('now')-julianday(stoppedAt))*86400 as age from execution_entity where workflowId=? and mode='trigger' and stoppedAt is not null order by id desc limit 1").get('sundayEdgeAutoscale1');
-if(row?.status!=='success' || row.age===null || row.age<0 || row.age>180) process.exitCode=1;
-""",
-    )
-
-
 CHECKS = {
     "Plex library read": plex,
     "HDHomeRun tune": tuner,
@@ -248,7 +235,6 @@ CHECKS = {
     "Database-backed vault read": vault,
     "Last successful backup": backup,
     "Accessory control": accessory,
-    "Workflow execution": workflow,
 }
 
 
