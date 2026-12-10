@@ -21,7 +21,6 @@ NAMES = [
     "Database-backed vault read",
     "Last successful backup",
     "Accessory control",
-    "Workflow execution",
 ]
 # The two former push monitors retain their IDs, history and dashboard links.
 HTTP_CHECKS = {

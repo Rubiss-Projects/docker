@@ -328,11 +328,6 @@
               {
                 "container": "ai-assistant-reviewer",
                 "name": "ai-assistant-reviewer container"
-              },
-              {
-                "name": "Latest autoscaler workflow execution",
-                "monitor": 258,
-                "secondary": false
               }
             ],
             "dependencies": [
