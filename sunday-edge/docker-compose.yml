@@ -18,7 +18,7 @@ x-worker: &worker
 services:
   dfs:
     <<: *worker
-    image: ghcr.io/rubiss/sunday-edge-compute:v0.2.50@sha256:2aee3eaa68c85013304cd238a25b8034f689a73c77abe078e8feb4e2dd5891fc
+    image: ghcr.io/rubiss/sunday-edge-compute:v0.2.51@sha256:4e000c8cb3f50ecce7a73529d98e99395499417c7f3949e82b411380ffcfbc35
     # No container_name: Compose must generate a name for each replica.
     scale: ${DFS_REPLICAS:-2}
     env_file:
@@ -58,7 +58,7 @@ services:
 
   checkpoint-recovery:
     <<: *worker
-    image: ghcr.io/rubiss/sunday-edge-compute:v0.2.50@sha256:2aee3eaa68c85013304cd238a25b8034f689a73c77abe078e8feb4e2dd5891fc
+    image: ghcr.io/rubiss/sunday-edge-compute:v0.2.51@sha256:4e000c8cb3f50ecce7a73529d98e99395499417c7f3949e82b411380ffcfbc35
     container_name: sunday-edge-checkpoint-recovery
     hostname: ben-server
     entrypoint: [node, --import, tsx]
@@ -94,7 +94,7 @@ services:
 
   analytics:
     <<: *worker
-    image: ghcr.io/rubiss/sunday-edge-analytics:v0.2.50@sha256:b8c12873dfb25c23010a87e4fd123188c1c9a2187712b502e233863f5bbbeebe
+    image: ghcr.io/rubiss/sunday-edge-analytics:v0.2.51@sha256:cb8916e4ea6b9653f49faade830c9aad885fc97739e82c79d9ead0adf73537a5
     container_name: sunday-edge-analytics
     env_file:
       - path: analytics.env.secret
@@ -103,13 +103,21 @@ services:
       TZ: ${TZ}
       SUNDAY_EDGE_URL: ${SUNDAY_EDGE_URL}
       ANALYTICS_STATE_DIR: /data/state
+      ANALYTICS_MODEL_PROVIDER: ${ANALYTICS_MODEL_PROVIDER:-antigravity}
+      ANTIGRAVITY_HOME: /data/antigravity
+      ANTIGRAVITY_MODEL: ${ANTIGRAVITY_MODEL:-gemini-4-neon}
+      ANTIGRAVITY_REASONING_EFFORT: ${ANTIGRAVITY_REASONING_EFFORT:-high}
+      ANTIGRAVITY_ESCALATION_MODEL: ${ANTIGRAVITY_ESCALATION_MODEL:-gemini-4-neon}
+      ANTIGRAVITY_ESCALATION_REASONING_EFFORT: ${ANTIGRAVITY_ESCALATION_REASONING_EFFORT:-high}
+      ANALYTICS_BATCH_TIMEOUT_MS: ${ANALYTICS_BATCH_TIMEOUT_MS:-480000}
+      # Model worker subprocesses share this container's 256-task cgroup limit.
+      ANALYTICS_EXTRACTION_CONCURRENCY: "1"
       CODEX_WORK_DIR: /data/work
       CODEX_MODEL: ${CODEX_MODEL:-gpt-6.1-sol}
       CODEX_REASONING_EFFORT: ${CODEX_REASONING_EFFORT:-max}
       CODEX_ESCALATION_MODEL: ${CODEX_ESCALATION_MODEL:-gpt-6.1-sol}
       CODEX_ESCALATION_REASONING_EFFORT: ${CODEX_ESCALATION_REASONING_EFFORT:-max}
       CODEX_BATCH_TIMEOUT_MS: ${CODEX_BATCH_TIMEOUT_MS:-480000}
-      # Codex thread pools share this container's 256-task cgroup limit.
       CODEX_EXTRACTION_CONCURRENCY: "1"
       JEV_MODE: ${JEV_MODE:-off}
       JEV_MODEL: ${JEV_MODEL:-jev-1.13.0}
@@ -130,7 +138,7 @@ services:
 
   maintenance:
     <<: *worker
-    image: ghcr.io/rubiss/sunday-edge-maintenance:v0.2.50@sha256:843ebc87ab7ab8528072b60daf2b09eca2dd77d36a0c2767788f5a2611bb8f10
+    image: ghcr.io/rubiss/sunday-edge-maintenance:v0.2.51@sha256:27117bea53ff4eaf255b5a6cb692a9050718c87ca4642d5374ce930932f11523
     container_name: sunday-edge-maintenance
     env_file:
       - path: maintenance.env.secret
@@ -155,7 +163,7 @@ services:
 
   research:
     <<: *worker
-    image: ghcr.io/rubiss/sunday-edge-research:v0.2.50@sha256:76ede6892efb97bb861cc1cad36d81f0dd3b3981c4fc2ca3dcebbbe0c4493d38
+    image: ghcr.io/rubiss/sunday-edge-research:v0.2.51@sha256:11ef4c9622035023b2686d6b4bc9b3a192d5137bf496e1073e4e14d6842da551
     container_name: sunday-edge-research
     environment:
       TZ: ${TZ}
@@ -172,7 +180,7 @@ services:
 
   sunday-edge:
     <<: *worker
-    image: ghcr.io/rubiss/sunday-edge-watchdog:v0.2.50@sha256:ccef80b514615410abe9852ad69195cd07eabfac1c2e006f340f753e0aa58d4f
+    image: ghcr.io/rubiss/sunday-edge-watchdog:v0.2.51@sha256:161b50e4721d220de24f266a5a447860b2fa05c814499a29dc9b5c0db91b4b83
     container_name: sunday-edge
     env_file:
       - path: watchdog.env.secret
