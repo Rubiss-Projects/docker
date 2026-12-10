@@ -24,8 +24,7 @@ helper updates the canonical checkout, including on its first deployment.
 
 Dependabot checks run each Saturday, staggered from 06:00 through 10:10
 America/Chicago. Both Dockerfiles have `docker` entries; Compose-only checks do not
-inspect their `FROM` lines. Private Sunday Edge images retain the configured GHCR
-registry credentials. n8n uses the publisher's direct Docker Hub repository after
+inspect their `FROM` lines. n8n uses the publisher's direct Docker Hub repository after
 repeated HTTP 429 failures through docker.n8n.io. Staggering reduces request bursts
 but cannot eliminate registry quotas; investigate failed or missing weekly jobs.
 

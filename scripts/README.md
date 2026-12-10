@@ -10,9 +10,7 @@ Compose operations use `native-deploy/compose.py` and its admitted host policy.
 | `native-host-network/` | Native Ethernet DNS configuration, retaining DHCP addressing and routes |
 | `native-ups/` | Existing ordered UPS shutdown policy and reviewed recovery source |
 | `deploy-changed-service-folders.sh` | Trusted main-push deployment for the native host and Pi |
-| `grafana-maintenance.py`, `kuma-maintenance.py` | Scoped maintenance around existing deployment/lifecycle operations |
-| `sunday-edge-autoscale.py`, `native-sunday-edge/` | Native DFS controller and fixed SSH entry points; shared deployment admission and resource guards |
-| `login-sunday-edge-registry.py` | Private registry authentication through stdin |
+| `kuma-maintenance.py` | Scoped Uptime Kuma maintenance around existing deployment/lifecycle operations |
 | `sync-contribution-forks.py`, contribution-fork installer/units | Existing contribution repository synchronization |
 | `check_image_pins.py` | Image pin validation used by CI |
 | `runner-docker-*` | Runner Docker authentication guidance/examples |
