@@ -62,6 +62,13 @@ jobs:
           DEPENDABOT_REBASE_IF_PARTS = (
               f"github.repository == '{REPOSITORY}'",
               "github.event_name == 'workflow_run'",
+              "github.event.workflow_run.head_repository.full_name == github.repository",
+              "github.event.workflow_run.name == 'Deploy Service Changes'",
+              "github.event.workflow_run.head_branch == 'main'",
+              "github.event.workflow_run.name == 'PR Validation'",
+              "github.event.workflow_run.event == 'pull_request'",
+              "github.event.workflow_run.actor.login == 'dependabot[bot]'",
+              "startsWith(github.event.workflow_run.head_branch, 'dependabot/')",
               "github.event.workflow_run.event == 'push'",
               "github.event.workflow_run.conclusion == 'success'",
               "github.ref == 'refs/heads/main'",
@@ -114,7 +121,11 @@ jobs:
                   return False
               if set(on_value.keys()) != {"workflow_run", "schedule", "workflow_dispatch"}:
                   return False
-              if on_value.get("workflow_run") != {"workflows": ["Deploy Service Changes"], "branches": ["main"], "types": ["completed"]}:
+              if on_value.get("workflow_run") != {
+                  "workflows": ["Deploy Service Changes", "PR Validation"],
+                  "branches": ["main", "dependabot/**"],
+                  "types": ["completed"],
+              }:
                   return False
               schedule = on_value.get("schedule")
               if not isinstance(schedule, list) or not schedule:
@@ -188,7 +199,7 @@ jobs:
                       fail(f"{workflow}: Dependabot auto-merge workflow must only use pull_request")
               if is_dependabot_rebase:
                   if events != {"workflow_run", "schedule", "workflow_dispatch"} or not dependabot_rebase_events_are_safe(on_value):
-                      fail(f"{workflow}: Dependabot rebase workflow must only use deployment completion on main, schedule, and workflow_dispatch")
+                      fail(f"{workflow}: Dependabot rebase workflow must only use deployment completion on main, Dependabot PR validation, schedule, and workflow_dispatch")
 
               if is_dependabot_token_workflow:
                   expected_secret_count = 1 if is_dependabot_rebase else 0
