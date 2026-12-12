@@ -119,4 +119,4 @@ jobs:
         if: steps.classify.outputs.eligible == 'true'
         shell: bash
         run: |
-          printf 'Eligible update queued. Dependabot Rebase enables one merge after a healthy deployment on the next main push or hourly run.\n'
+          printf 'Eligible by version. PR validation wakes the queue, which checks deployment health and publisher policy before enabling one merge.\n'

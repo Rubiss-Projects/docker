@@ -2,12 +2,13 @@ name: Dependabot Rebase
 
 on:
   workflow_run:
-    workflows: [Deploy Service Changes]
+    workflows: [Deploy Service Changes, PR Validation]
     types: [completed]
     branches:
       - main
+      - 'dependabot/**'
   schedule:
-    # Pick up newly opened updates and retry an interrupted queue every hour.
+    # Fallback for missed events. Scheduled runs can be delayed for hours.
     - cron: '17 * * * *'
   workflow_dispatch:
 
@@ -24,7 +25,21 @@ jobs:
     name: Request Dependabot rebases
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    if: github.repository == 'Rubiss-Projects/docker' && github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_run' && github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success') || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    # Validation is only a wake-up signal. Read live state below, never PR code or artifacts.
+    if: >-
+      github.repository == 'Rubiss-Projects/docker' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'workflow_run' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        ((github.event.workflow_run.name == 'Deploy Service Changes' &&
+          github.event.workflow_run.event == 'push' &&
+          github.event.workflow_run.head_branch == 'main' &&
+          github.event.workflow_run.conclusion == 'success') ||
+         (github.event.workflow_run.name == 'PR Validation' &&
+          github.event.workflow_run.event == 'pull_request' &&
+          github.event.workflow_run.actor.login == 'dependabot[bot]' &&
+          startsWith(github.event.workflow_run.head_branch, 'dependabot/') &&
+          contains(fromJSON('["success","failure"]'), github.event.workflow_run.conclusion)))))
 
     steps:
       - name: Request stale Dependabot rebases
