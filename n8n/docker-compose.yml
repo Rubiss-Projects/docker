@@ -1,6 +1,6 @@
 services:
   n8n:
-    image: n8nio/n8n:3.4.2@sha256:bcd52643198539845200949626d721142a4a37732b2db36c57d1fb55c5c9587d
+    image: n8nio/n8n:3.5.5@sha256:20463bad8ef47097b348600b0fdad221b45776ef355e490b4c12af74ced90e2d
     container_name: n8n
     restart: unless-stopped
     deploy:
