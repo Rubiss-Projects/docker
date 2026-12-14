@@ -73,27 +73,28 @@ def fixture():
              storage_series[::2], [('{job="qnap-snmp",instance="qnap-nas"}', 1)]),
     ]
     for uid in ['docker_container_memory_high', 'docker_container_memory_critical']:
-        labels = '{name="transmission",job="cadvisor",instance="host",id="current"}'
+        labels = '{name="plex",job="cadvisor",instance="host",id="current"}'
         usage = ('container_memory_working_set_bytes' + labels, 99)
+        rss_low = ('container_memory_rss' + labels, 15)
+        rss_high = ('container_memory_rss' + labels, 95)
         limit = ('container_spec_memory_limit_bytes' + labels, 100)
+        limit_zero = ('container_spec_memory_limit_bytes' + labels, 0)
         pressure = 'container_pressure_memory_waiting_seconds_total' + labels
         tests += [
-            case('Cache without pressure: ' + uid, uid,
+            case('Cache without pressure returns low RSS: ' + uid, uid,
+                 [usage, rss_low, limit, (pressure, 0)], [(labels, 15)]),
+            case('Cache without pressure and missing RSS returns zero: ' + uid, uid,
                  [usage, limit, (pressure, 0)], [(labels, 0)]),
-            case('Sustained pressure: ' + uid, uid,
-                 [usage, limit, (pressure, '0+6x3')], [(labels, 99)]),
-            case('Missing PSI retains usage alert: ' + uid, uid,
-                 [usage, limit], [(labels, 99)]),
+            case('High anonymous RSS alerts without pressure: ' + uid, uid,
+                 [usage, rss_high, limit, (pressure, 0)], [(labels, 95)]),
+            case('Sustained pressure returns working set: ' + uid, uid,
+                 [usage, rss_low, limit, (pressure, '0+6x3')], [(labels, 99)]),
+            case('Missing PSI falls back to working set: ' + uid, uid,
+                 [usage, rss_low, limit], [(labels, 99)]),
             case('Old container PSI cannot suppress replacement: ' + uid, uid,
-                 [usage, limit, (pressure.replace('current', 'old'), 0)], [(labels, 99)]),
-            case('Prowlarr high usage without pressure: ' + uid, uid,
-                 [(key.replace('transmission', 'prowlarr'), value)
-                  for key, value in [usage, limit, (pressure, 0)]],
-                 [(labels.replace('transmission', 'prowlarr'), 0)]),
-            case('Other containers unchanged: ' + uid, uid,
-                 [(key.replace('transmission', 'sonarr'), value)
-                  for key, value in [usage, limit, (pressure, 0)]],
-                 [(labels.replace('transmission', 'sonarr'), 99)]),
+                 [usage, rss_low, limit, (pressure.replace('current', 'old'), 0)], [(labels, 99)]),
+            case('Unlimited container is excluded: ' + uid, uid,
+                 [usage, rss_high, limit_zero, (pressure, 0)], []),
         ]
     return {'evaluation_interval': '1m', 'tests': tests}
 
