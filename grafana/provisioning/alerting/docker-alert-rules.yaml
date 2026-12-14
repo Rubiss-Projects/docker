@@ -57,17 +57,20 @@ groups:
               to: 0
             datasourceUid: adw07verg2qrkd
             model:
-              # Gate Prowlarr and Transmission on memory pressure when PSI is available.
-              # Missing PSI falls back to usage-only alerting; other containers are unchanged.
+              # Gate working-set alerts on >1% memory pressure (PSI) for all containers so
+              # reclaimable active file cache does not page, while still alerting on high
+              # anonymous RSS before reclaim stalls begin. Missing PSI falls back to working set.
               instant: true
               expr: >-
-                (container_memory_working_set_bytes{name!=""} / (container_spec_memory_limit_bytes{name!=""} > 0) * 100)
-                * on (job, instance, id) group_left()
                 (
-                  (rate(container_pressure_memory_waiting_seconds_total{name=~"prowlarr|transmission"}[5m]) > bool 0.01)
-                  or on (job, instance, id)
-                  (0 * container_memory_working_set_bytes{name!=""} + 1)
+                  (container_memory_working_set_bytes{name!=""} / (container_spec_memory_limit_bytes{name!=""} > 0) * 100)
+                  unless on (job, instance, id)
+                  (rate(container_pressure_memory_waiting_seconds_total{name!=""}[5m]) <= 0.01)
                 )
+                or on (job, instance, id)
+                (container_memory_rss{name!=""} / (container_spec_memory_limit_bytes{name!=""} > 0) * 100)
+                or on (job, instance, id)
+                (0 * (container_memory_working_set_bytes{name!=""} / (container_spec_memory_limit_bytes{name!=""} > 0)))
           - refId: B
             datasourceUid: __expr__
             model:
@@ -93,9 +96,9 @@ groups:
         annotations:
           __dashboardUid__: fdw07wwnc7y0wa
           __panelId__: "2"
-          summary: "High memory usage (working set) in container {{ $labels.name }}"
+          summary: "High memory usage in container {{ $labels.name }}"
           description: >-
-            Working-set threshold for {{ $labels.name }}: 90% for 5 minutes.{{ if or (eq $labels.name "prowlarr") (eq $labels.name "transmission") }} Also requires more than 1% memory wait time over 5 minutes when pressure data is available.{{ end }}
+            Container {{ $labels.name }} exceeded 90% memory for 5 minutes (anonymous RSS, or working set with >1% memory wait time over 5 minutes; falls back to working set when pressure data is unavailable).
         labels:
           severity: warning
 
@@ -109,17 +112,20 @@ groups:
               to: 0
             datasourceUid: adw07verg2qrkd
             model:
-              # Gate Prowlarr and Transmission on memory pressure when PSI is available.
-              # Missing PSI falls back to usage-only alerting; other containers are unchanged.
+              # Gate working-set alerts on >1% memory pressure (PSI) for all containers so
+              # reclaimable active file cache does not page, while still alerting on high
+              # anonymous RSS before reclaim stalls begin. Missing PSI falls back to working set.
               instant: true
               expr: >-
-                (container_memory_working_set_bytes{name!=""} / (container_spec_memory_limit_bytes{name!=""} > 0) * 100)
-                * on (job, instance, id) group_left()
                 (
-                  (rate(container_pressure_memory_waiting_seconds_total{name=~"prowlarr|transmission"}[5m]) > bool 0.01)
-                  or on (job, instance, id)
-                  (0 * container_memory_working_set_bytes{name!=""} + 1)
+                  (container_memory_working_set_bytes{name!=""} / (container_spec_memory_limit_bytes{name!=""} > 0) * 100)
+                  unless on (job, instance, id)
+                  (rate(container_pressure_memory_waiting_seconds_total{name!=""}[5m]) <= 0.01)
                 )
+                or on (job, instance, id)
+                (container_memory_rss{name!=""} / (container_spec_memory_limit_bytes{name!=""} > 0) * 100)
+                or on (job, instance, id)
+                (0 * (container_memory_working_set_bytes{name!=""} / (container_spec_memory_limit_bytes{name!=""} > 0)))
           - refId: B
             datasourceUid: __expr__
             model:
@@ -147,7 +153,7 @@ groups:
           __panelId__: "2"
           summary: "CRITICAL memory usage in container {{ $labels.name }}"
           description: >-
-            Working-set threshold for {{ $labels.name }}: 98% for 2 minutes.{{ if or (eq $labels.name "prowlarr") (eq $labels.name "transmission") }} Also requires more than 1% memory wait time over 5 minutes when pressure data is available.{{ end }}
+            Container {{ $labels.name }} exceeded 98% memory for 2 minutes (anonymous RSS, or working set with >1% memory wait time over 5 minutes; falls back to working set when pressure data is unavailable).
         labels:
           severity: critical
 
