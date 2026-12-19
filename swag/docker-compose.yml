@@ -2,7 +2,7 @@
 version: "3.8"
 services:
   swag:
-    image: lscr.io/linuxserver/swag:5.11.0@sha256:f781c21e5ba2f9970334d73ca9966cc76f6a37eea5574017cce677848d047065
+    image: lscr.io/linuxserver/swag:5.12.1@sha256:2fc4fe31c3186f86de4745277dc4b13f3f7da432f1207ec10f8f1df2333c855c
     container_name: swag
     cap_add:
       - NET_ADMIN
