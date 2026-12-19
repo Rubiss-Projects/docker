@@ -2,7 +2,7 @@ services:
   # autobrr monitors IRC/RSS for new torrents and forwards matches to download clients
   # https://autobrr.com/
   autobrr:
-    image: ghcr.io/autobrr/autobrr:v1.92.0@sha256:31e3bddf14c9e9ade98610b3f105626dbc67e99b9574e03f3c3866dac01f5fb4
+    image: ghcr.io/autobrr/autobrr:v1.93.0@sha256:c6ef24a1a9d04161e2f27889a7fb2628e4188340bc5d59c0ce122c7081930285
     container_name: autobrr
     user: 1000:1000
     environment:
