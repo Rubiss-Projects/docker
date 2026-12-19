@@ -4,7 +4,7 @@ The service runs in shared security mode. Schedules and run
 history persist in the existing `ai-assistant-data` volume.
 
 Chat and scheduled responses default to Google Antigravity (`PROVIDER=antigravity`)
-using `gemini-4-neon` with `high` reasoning (`ANTIGRAVITY_MODEL` and
+using `gemini-helium` with `medium` reasoning (`ANTIGRAVITY_MODEL` and
 `ANTIGRAVITY_REASONING_EFFORT` in the public `.env`, passed through Compose).
 Antigravity keeps its profile settings, OAuth credentials, and native sessions at
 `/data/antigravity/antigravity-acp` on the data volume, outside the
