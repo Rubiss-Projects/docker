@@ -1,6 +1,6 @@
 services:
   autopulse:
-    image: ghcr.io/dan-online/autopulse:v2.1.0@sha256:fdd57294d206f890fad2ace6424a94ee3d64e35904a7fab15cd6798db7556824
+    image: ghcr.io/dan-online/autopulse:v2.2.0@sha256:62b6ab8113b315e0d0e39cd3164d8e2f4133c83cd03b6dbc5e4f33d3aec37805
     container_name: autopulse
     user: ${PUID}:${PGID}
     read_only: true
