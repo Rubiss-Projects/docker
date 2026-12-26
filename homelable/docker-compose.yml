@@ -1,6 +1,6 @@
 services:
   homelable:
-    image: ghcr.io/pouzor/homelable-frontend:3.8.0@sha256:629a18054f13b54e9c6dfbab059aca27bbf4bcc083a8366d43706d59aa5c6520
+    image: ghcr.io/pouzor/homelable-frontend:4.0.0@sha256:8151089d15962d006c25502b88c0aafeca0fa78852d18797bb3e37211fb47b12
     container_name: homelable
     restart: unless-stopped
     environment:
@@ -23,7 +23,7 @@ services:
       - swag.uptime-kuma.monitor.url=http://homelable/api/v1/health
       - swag.uptime-kuma.monitor.parent=Observability
   homelable-backend:
-    image: ghcr.io/pouzor/homelable-backend:3.8.0@sha256:f4f8b8061af27084c793803614e0009f3440fbbf7cc12033438868a86452d60a
+    image: ghcr.io/pouzor/homelable-backend:4.0.0@sha256:f015f18b6217c1879bee6409eb3ce33e889518a39fc4a1724cd1721dcdb6e084
     container_name: homelable-backend
     restart: unless-stopped
     user: '1000:1000'
