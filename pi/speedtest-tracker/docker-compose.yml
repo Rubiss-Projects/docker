@@ -1,6 +1,6 @@
 services:
   speedtest-tracker:
-    image: lscr.io/linuxserver/speedtest-tracker:1.15.3@sha256:a62b3c8c14a34be43512085dae5a40b1193bdaa92ed7e73486c22a557802bf7c
+    image: lscr.io/linuxserver/speedtest-tracker:1.16.0@sha256:0d89bd1c513f1ead8d926135c086fd46cc2b0f7e928922223c124498727d6cbf
     restart: unless-stopped
     container_name: speedtest-tracker-pi
     ports:
