@@ -1,6 +1,6 @@
 services:
   tracearr:
-    image: ghcr.io/connorgallopo/tracearr:3.3.3@sha256:9c5e8eda9bf4e7578b5d46fc88a2d33394ec33aec29115d7aed5d18fc38f01cb
+    image: ghcr.io/connorgallopo/tracearr:3.4.0@sha256:e40dd4576ff3278f8b2d134a7587745ecabce5d934780b5edb507da2dc47acea
     container_name: tracearr
     # Preserve the image entrypoint; validate/apply the Seerr fork compatibility before Node starts.
     command: ["/bin/sh", "-c", "node /opt/tracearr/patch-seerr-books.mjs && exec node apps/server/dist/index.js"]
@@ -47,7 +47,7 @@ services:
     - homepage.widget.key=${TRACEARR_API_KEY}
     - homepage.widget.view=summary
   timescale:
-    image: timescale/timescaledb-ha:pg18@sha256:ad8b5095c9e9f19b3c97794133f1dd80f09da9566a5687f79b6208324b98a388
+    image: timescale/timescaledb-ha:pg18@sha256:cc6bd9c12357c7434219f0be607d7731fe19a68e529d1d97ac58077505ab1067
     container_name: tracearr-db
     shm_size: 512mb
     ulimits:
