@@ -2,7 +2,7 @@ services:
   # Prowlarr is our torrent indexer/searcher. Sonarr/Radarr use Prowlarr as a source
   # https://prowlarr.com/
   prowlarr:
-    image: lscr.io/linuxserver/prowlarr:3.1.0@sha256:1aa1afd6c10534389d0659d61108d9a5a983dff0e7e03e39c93b53a64c2df0e0
+    image: lscr.io/linuxserver/prowlarr:3.2.1@sha256:e89b1e7cabe90c1764742170febaaf01bb8feb2e59c1bbcdb76a3db20fd33c3f
     container_name: prowlarr
     volumes:
       - ./config:/config
