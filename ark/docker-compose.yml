@@ -2,7 +2,7 @@ services:
   server:
     restart: unless-stopped
     container_name: ark
-    image: hermsi/ark-server:latest-1797265516@sha256:e24e736441beea439fc6858d3f927b9da061c1c8a82d084f626b7bc98c7ba076
+    image: hermsi/ark-server:latest-1797839878@sha256:f5e77c6b3e11c7abd2983e7246cddb554e43b68074adf19026e6ac525f84c040
     volumes:
       - ${HOME}/ark-server:/app
       - ${HOME}/ark-server-backups:/home/steam/ARK-Backups
