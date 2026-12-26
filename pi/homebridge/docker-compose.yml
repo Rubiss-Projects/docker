@@ -1,6 +1,6 @@
 services:
   homebridge:
-    image: homebridge/homebridge:2026-12-11@sha256:7d1e5bce01def6baac1f27bf3210f475e5ecda99fb8288b22883d15fe88111d7
+    image: homebridge/homebridge:2026-12-22@sha256:3d3a8e879f5ac59800b666a779b24ce5f1fb7cf3a1b418175907a25aaf50bf62
     container_name: homebridge
     restart: unless-stopped
     deploy:
