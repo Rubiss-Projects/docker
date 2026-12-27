@@ -39,6 +39,6 @@ groups:
         execErrState: Error
         annotations:
           summary: "autobrr IRC channel is not monitored for {{ $labels.network }}"
-          description: "The enabled IRC channel for {{ $labels.network }} has remained unmonitored for at least three minutes. Deterministic recovery will verify current state before acting."
+          description: "The enabled IRC channel for {{ $labels.network }} has remained unmonitored for at least three minutes. Inspect autobrr logs and the affected provider before restarting the IRC network; no automated recovery action is taken."
         labels:
           severity: critical
