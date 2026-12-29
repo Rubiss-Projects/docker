@@ -1,6 +1,6 @@
 services:
   speedtest-tracker:
-    image: lscr.io/linuxserver/speedtest-tracker:1.16.1@sha256:86d16096a03ec2c436c4b385d1567c240bf7618ee26b9aaa6bdbc1783c109c2a
+    image: lscr.io/linuxserver/speedtest-tracker:1.17.0@sha256:3f3a5ad975afdc6eb9f85f2b8837b6fc8a785fddb4588f61021e63f12c298037
     restart: unless-stopped
     container_name: speedtest-tracker-pi
     ports:
@@ -27,6 +27,8 @@ services:
       - homepage.siteMonitor=http://192.168.50.216:8082/api/healthcheck
       - homepage.widget.type=speedtest
       - homepage.widget.url=http://192.168.50.216:8082
+      - homepage.widget.version=2
+      - homepage.widget.key=${SPEEDTEST_API_KEY}
     logging:
       driver: json-file
       options:
