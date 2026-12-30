@@ -5,10 +5,11 @@
 the unprivileged namespace, mount, and `pivot_root` syscalls required by the
 Codex shared-mode Bubblewrap sandbox.
 
-It also permits `chroot` for Chromium's unprivileged user namespace sandbox.
-The syscall is not gated on the container's `CAP_SYS_CHROOT`, since the container
-has no host capabilities. The kernel still enforces the capability requirement
-in the calling process's user namespace.
+It also permits `chroot` for Chromium's unprivileged user namespace sandbox and
+`sethostname` for Antigravity's `sbox` isolated UTS user namespace. Neither
+syscall is gated on host capabilities, since the container drops all host
+capabilities; the kernel still enforces capability checks inside the calling
+process's user namespace.
 
 The container still runs as a non-root user with all Linux capabilities dropped,
 `no-new-privileges`, and a read-only root filesystem. Do not replace this profile
@@ -61,8 +62,11 @@ it: a profile-load failure holds the affected assistant containers without
 preventing unrelated services from starting. Do not change the global
 `docker-default` profile, disable AppArmor, grant `SYS_ADMIN`, or disable seccomp.
 
-The native override adds only the named AppArmor setting. During migration, apply
-that setting to the **accepted native compiled inputs**, preserving their volumes,
+The native override adds the named AppArmor profile for all three services and
+`systempaths=unconfined` on `ai-assistant` so Antigravity's `sbox` can mount a
+fresh `/proc` inside its PID/user namespace while `apparmor=ai-assistant-bwrap`
+retains `/proc` and `/sys` write restrictions. During migration, apply that
+setting to the **accepted native compiled inputs**, preserving their volumes,
 credentials, images, networks and resource limits. The Windows base Compose file
 alone is not a replacement for those native inputs. Recreate only the three
 assistant services after checking active work and retaining their current inputs.
