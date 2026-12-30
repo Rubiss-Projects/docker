@@ -766,6 +766,13 @@
     },
     {
       "names": [
+        "sethostname"
+      ],
+      "action": "SCMP_ACT_ALLOW",
+      "comment": "Permit sethostname inside isolated UTS user namespaces for Antigravity's terminal sandbox; the container still drops all host capabilities."
+    },
+    {
+      "names": [
         "clone",
         "clone3",
         "fsconfig",

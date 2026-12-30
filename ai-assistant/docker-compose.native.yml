@@ -3,6 +3,9 @@ services:
   ai-assistant:
     security_opt:
       - apparmor=ai-assistant-bwrap
+      # Allow Antigravity's Linux sandbox (sbox) to mount a fresh /proc inside its
+      # PID/user namespace while apparmor=ai-assistant-bwrap enforces /proc and /sys limits.
+      - systempaths=unconfined
   browser:
     security_opt:
       - apparmor=ai-assistant-bwrap
