@@ -8,12 +8,14 @@ import socket
 import ssl
 import stat
 import subprocess
+import sys
 import time
 
 from native_ups_guard import ROOT, decision, manifest_lock, sample, write_state
 
 INITIAL_UPS_WAIT_SECONDS = 60
 RECHECK_UPS_WAIT_SECONDS = 30
+START_PRIORITY = {'socket-proxy': 0, 'plex': 1, 'uptime-kuma': 3, 'swag': 4}
 
 
 def select_stopped(manifest, current, policy, boot):
@@ -105,6 +107,41 @@ def require_online(boot, *, timeout=RECHECK_UPS_WAIT_SECONDS):
     wait_for_ups_online(boot, timeout=timeout)
 
 
+def order_stopped(stopped, saved_by_id):
+    """Order stopped containers so services start before monitors and SWAG."""
+    return sorted(
+        stopped,
+        key=lambda cid: (
+            START_PRIORITY.get(saved_by_id[cid]['project'], 2),
+            saved_by_id[cid]['project'],
+            saved_by_id[cid]['service'],
+            cid,
+        ),
+    )
+
+
+def start_stopped(stopped, saved_by_id, boot):
+    """Start each stopped container while utility power remains confirmed.
+
+    Per-container Docker start failures are logged and collected so one broken
+    container cannot block unrelated services from recovering. Utility-power or
+    shutdown-intent errors still abort immediately.
+    """
+    failures = []
+    for cid in order_stopped(stopped, saved_by_id):
+        require_online(boot)
+        item = saved_by_id[cid]
+        label = f"{item['project']}/{item['service']}"
+        try:
+            subprocess.run(['docker', 'start', cid], check=True, timeout=30,
+                           stdout=subprocess.DEVNULL)
+        except subprocess.SubprocessError as error:
+            print(f'UPS recovery failed to start {label} ({cid[:12]}): {error}',
+                  file=sys.stderr, flush=True)
+            failures.append(label)
+    return failures
+
+
 def main():
     if os.geteuid() != 0 or socket.gethostname() != 'ben-server' or ROOT.resolve() != ROOT:
         raise ValueError('UPS recovery is restricted to the admitted native host')
@@ -131,16 +168,17 @@ def main():
         subprocess.run(['runuser', '-u', 'rubiss', '--', 'python3', '-B',
                         '/srv/Docker/scripts/native-deploy/compose.py', '--repo', '/srv/Docker',
                         '--admit', *projects], check=True, timeout=120)
-        priority = {'socket-proxy': 0, 'uptime-kuma': 1, 'plex': 2, 'swag': 4}
         saved_by_id = {c['id']: c for c in manifest['containers']}
-        stopped.sort(key=lambda cid: priority.get(saved_by_id[cid]['project'], 3))
-        for cid in stopped:
-            require_online(boot)
-            subprocess.run(['docker', 'start', cid], check=True, timeout=30,
-                           stdout=subprocess.DEVNULL)
+        failures = start_stopped(stopped, saved_by_id, boot)
         after = json.loads(subprocess.check_output(['docker', 'inspect', *ids], timeout=15))
-        if select_stopped(manifest, after, policy, boot):
-            raise ValueError('UPS recovery has containers still stopped')
+        remaining = select_stopped(manifest, after, policy, boot)
+        if failures or remaining:
+            unresolved = list(dict.fromkeys([
+                *failures,
+                *(f"{saved_by_id[cid]['project']}/{saved_by_id[cid]['service']}" for cid in remaining),
+            ]))
+            raise ValueError('UPS recovery incomplete; containers still stopped or failed: '
+                             + ', '.join(unresolved))
         require_online(boot)
         with manifest_lock():
             require_online(boot, timeout=0)

@@ -1,8 +1,10 @@
 import copy
 import errno
+import io
 import json
 from pathlib import Path
 import ssl
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -139,6 +141,117 @@ class UpsReadinessTests(unittest.TestCase):
                 restore.require_online('current-boot', timeout=0)
             sample.assert_called_once()
             sleep.assert_not_called()
+
+
+class StartResilienceTests(unittest.TestCase):
+    def _container(self, hex_char, project, service=None):
+        return {
+            'id': hex_char * 64,
+            'image': 'sha256:' + 'f' * 64,
+            'project': project,
+            'service': service or project,
+        }
+
+    def test_start_stopped_continues_after_container_failure_and_orders_monitors_last(self):
+        items = [
+            self._container('1', 'swag'),
+            self._container('2', 'uptime-kuma'),
+            self._container('3', 'sonarr'),
+            self._container('4', 'plex'),
+            self._container('5', 'socket-proxy'),
+            self._container('6', 'channels-dvr'),
+        ]
+        saved_by_id = {item['id']: item for item in items}
+        started = []
+
+        def fake_run(cmd, **_kwargs):
+            cid = cmd[2]
+            started.append(saved_by_id[cid]['project'])
+            if cid == '4' * 64:
+                raise subprocess.CalledProcessError(1, cmd)
+            if cid == '6' * 64:
+                raise subprocess.TimeoutExpired(cmd, 30)
+
+        stderr = io.StringIO()
+        with patch.object(restore, 'require_online') as online, \
+                patch.object(restore.subprocess, 'run', side_effect=fake_run), \
+                patch.object(restore.sys, 'stderr', stderr):
+            failures = restore.start_stopped(list(saved_by_id), saved_by_id, 'new-boot')
+
+        self.assertEqual(started, ['socket-proxy', 'plex', 'channels-dvr', 'sonarr', 'uptime-kuma', 'swag'])
+        self.assertEqual(failures, ['plex/plex', 'channels-dvr/channels-dvr'])
+        self.assertEqual(online.call_count, len(items))
+        self.assertIn('plex/plex', stderr.getvalue())
+        self.assertIn('channels-dvr/channels-dvr', stderr.getvalue())
+
+    def test_start_stopped_aborts_immediately_when_power_is_lost(self):
+        items = [
+            self._container('1', 'socket-proxy'),
+            self._container('2', 'sonarr'),
+            self._container('3', 'swag'),
+        ]
+        saved_by_id = {item['id']: item for item in items}
+        started = []
+
+        with patch.object(restore, 'require_online', side_effect=[None, ValueError('UPS is not on utility power')]), \
+                patch.object(restore.subprocess, 'run', side_effect=lambda cmd, **_kw: started.append(saved_by_id[cmd[2]]['project'])):
+            with self.assertRaisesRegex(ValueError, 'not on utility power'):
+                restore.start_stopped(list(saved_by_id), saved_by_id, 'new-boot')
+
+        self.assertEqual(started, ['socket-proxy'])
+
+    def test_main_retains_pending_manifest_after_partial_start_failure(self):
+        plex = self._container('a', 'plex')
+        sonarr = self._container('b', 'sonarr')
+        manifest = {'version': 1, 'boot': 'old-boot', 'containers': [plex, sonarr]}
+        policy = {
+            'schemaVersion': 1,
+            'released': True,
+            'stacks': {
+                'plex': {'services': {'plex': {}}},
+                'sonarr': {'services': {'sonarr': {}}},
+            },
+        }
+        before = [
+            {'Id': plex['id'], 'Image': plex['image'], 'State': {'Running': False},
+             'Config': {'Labels': {'com.docker.compose.project': 'plex', 'com.docker.compose.service': 'plex'}}},
+            {'Id': sonarr['id'], 'Image': sonarr['image'], 'State': {'Running': False},
+             'Config': {'Labels': {'com.docker.compose.project': 'sonarr', 'com.docker.compose.service': 'sonarr'}}},
+        ]
+        after = copy.deepcopy(before)
+        after[1]['State']['Running'] = True
+
+        def fake_run(cmd, **_kwargs):
+            if cmd[0] == 'docker' and cmd[2] == plex['id']:
+                raise subprocess.CalledProcessError(1, cmd)
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            pending = root / 'restore-pending.json'
+            pending.write_text(json.dumps(manifest))
+            boot_file = root / 'boot_id'
+            boot_file.write_text('new-boot\n')
+
+            def fake_load(path, *, private=True):
+                return manifest if path == pending else policy
+
+            with patch.object(restore, 'ROOT', root), \
+                    patch.object(restore.os, 'geteuid', return_value=0), \
+                    patch.object(restore.socket, 'gethostname', return_value='ben-server'), \
+                    patch.object(restore, 'load_manifest', side_effect=fake_load), \
+                    patch.object(restore, 'wait_for_ups_online'), \
+                    patch.object(restore, 'require_online'), \
+                    patch.object(restore, 'Path', side_effect=lambda p: boot_file if p == '/proc/sys/kernel/random/boot_id' else Path(p)), \
+                    patch.object(restore.subprocess, 'check_output', side_effect=[json.dumps(before).encode(), json.dumps(after).encode()]), \
+                    patch.object(restore.subprocess, 'run', side_effect=fake_run) as run_mock, \
+                    patch.object(restore.sys, 'stderr', io.StringIO()):
+                with self.assertRaisesRegex(ValueError, 'plex/plex'):
+                    restore.main()
+
+            self.assertTrue(pending.exists())
+            self.assertFalse((root / 'restore-result.json').exists())
+            docker_starts = [call.args[0][2] for call in run_mock.call_args_list if call.args[0][0] == 'docker']
+            self.assertEqual(docker_starts, [plex['id'], sonarr['id']])
 
 
 if __name__ == '__main__':
