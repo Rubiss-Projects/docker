@@ -172,6 +172,48 @@ groups:
         printf "%.2f" }}%'
     labels:
       severity: critical
+  - uid: linux_disk_warning
+    title: Linux Disk Space Warning
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: adw07verg2qrkd
+      model:
+        expr: (node_filesystem_avail_bytes{mountpoint=~"/|/boot|/boot/firmware"} / node_filesystem_size_bytes{mountpoint=~"/|/boot|/boot/firmware"}) * 100
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        expression: A
+        reducer: last
+        type: reduce
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        expression: B
+        type: threshold
+        conditions:
+        - evaluator:
+            params:
+            - 20
+            type: lt
+          operator:
+            type: and
+    for: 10m
+    dashboardUid: rYdddlPWk
+    panelId: 152
+    noDataState: OK
+    execErrState: Error
+    annotations:
+      __dashboardUid__: rYdddlPWk
+      __panelId__: '152'
+      summary: Disk space warning on {{ $labels.instance }} ({{ $labels.mountpoint }})
+      description: 'Free disk space on {{ $labels.mountpoint }} is below 20% on {{ $labels.instance }}. Current value: {{ $values.B.Value |
+        printf "%.2f" }}%'
+    labels:
+      severity: warning
   - uid: linux_expected_host_missing
     title: Linux expected host telemetry missing
     condition: C

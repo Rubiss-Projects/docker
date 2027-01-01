@@ -197,3 +197,92 @@ groups:
           description: "Container {{ $labels.name }} has been killed by the kernel due to out-of-memory conditions."
         labels:
           severity: critical
+
+      - uid: uptime_kuma_telemetry_missing
+        title: Uptime Kuma telemetry unavailable
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: adw07verg2qrkd
+            model:
+              instant: true
+              range: false
+              expr: 1 - (max(up{job="uptime-kuma"}) or vector(0))
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              expression: A
+              reducer: last
+              type: reduce
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              expression: B
+              type: threshold
+              conditions:
+                - evaluator:
+                    params: [0]
+                    type: gt
+                  operator:
+                    type: and
+        for: 5m
+        dashboardUid: fdw07wwnc7y0wa
+        panelId: 3
+        noDataState: OK
+        execErrState: Error
+        annotations:
+          __dashboardUid__: fdw07wwnc7y0wa
+          __panelId__: "3"
+          summary: "Uptime Kuma metrics scrape unavailable"
+          description: "Prometheus cannot scrape Uptime Kuma (down or missing scrape target) for more than 5 minutes. Service availability alerts from Kuma may be blind."
+        labels:
+          severity: critical
+
+      - uid: cadvisor_telemetry_missing
+        title: cAdvisor telemetry unavailable
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: adw07verg2qrkd
+            model:
+              instant: true
+              range: false
+              expr: >-
+                (absent(up{job="cadvisor"}) or (1 - up{job="cadvisor"}))
+                or
+                (absent(up{job="cadvisor-pi",instance="raspberry-pi"}) or (1 - up{job="cadvisor-pi",instance="raspberry-pi"}))
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              expression: A
+              reducer: last
+              type: reduce
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              expression: B
+              type: threshold
+              conditions:
+                - evaluator:
+                    params: [0]
+                    type: gt
+                  operator:
+                    type: and
+        for: 5m
+        dashboardUid: fdw07wwnc7y0wa
+        panelId: 3
+        noDataState: OK
+        execErrState: Error
+        annotations:
+          __dashboardUid__: fdw07wwnc7y0wa
+          __panelId__: "3"
+          summary: "cAdvisor metrics scrape unavailable ({{ $labels.job }})"
+          description: "Prometheus cannot scrape {{ $labels.job }} for more than 5 minutes. Container restart, OOM, and memory alerts are blind on that host."
+        labels:
+          severity: warning
