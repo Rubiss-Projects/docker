@@ -976,3 +976,19 @@ updates:
     groups:
       nebula-sync-images:
         patterns: ['*']
+
+  - package-ecosystem: docker-compose
+    directory: /pi/socket-proxy
+    schedule:
+      interval: weekly
+      day: saturday
+      time: "10:55"
+      timezone: America/Chicago
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: deps
+      include: scope
+    labels: [dependencies, docker-compose]
+    groups:
+      pi-socket-proxy-images:
+        patterns: ['*']
