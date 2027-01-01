@@ -19,6 +19,11 @@ services:
               count: all
               capabilities: [gpu, compute, utility, video]
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     volumes:
       - ./config:/channels-dvr
       - ./recordings:/shares/DVR

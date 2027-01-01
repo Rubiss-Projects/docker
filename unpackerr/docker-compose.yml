@@ -6,6 +6,11 @@ services:
       - ./data:/config
       - ../../Media:/data
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     user: ${PUID}:${PGID}
     environment:
       - TZ=${TZ}

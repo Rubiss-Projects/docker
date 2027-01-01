@@ -33,6 +33,11 @@ services:
       - 51413:51413
       - 51413:51413/udp
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     deploy:
       resources:
         limits:

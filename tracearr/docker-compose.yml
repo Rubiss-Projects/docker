@@ -26,6 +26,11 @@ services:
     - tracearr_backups:/data/backup
     - ./patch-seerr-books.mjs:/opt/tracearr/patch-seerr-books.mjs:ro
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     networks:
     - proxynet
     env_file:
@@ -71,6 +76,11 @@ services:
       timeout: 5s
       retries: 5
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     networks:
     - proxynet
   redis:
@@ -88,6 +98,11 @@ services:
       timeout: 5s
       retries: 5
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     networks:
     - proxynet
 networks:
