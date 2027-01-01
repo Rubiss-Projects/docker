@@ -5,7 +5,7 @@ Compose operations use `native-deploy/compose.py` and its admitted host policy.
 
 | Source | Current purpose |
 | --- | --- |
-| `native-deploy/` | Storage/image/network admission, mount guard, checkout permissions and HTTPS boot recovery |
+| `native-deploy/` | Storage/image/network admission, mount guard, checkout permissions, HTTPS boot recovery and unused-image cleanup |
 | `native-media-network/` | Host-networked Plex/Channels preparation and INPUT firewall |
 | `native-host-network/` | Native Ethernet DNS configuration, retaining DHCP addressing and routes |
 | `native-ups/` | Existing ordered UPS shutdown policy and reviewed recovery source |

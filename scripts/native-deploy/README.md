@@ -104,6 +104,22 @@ Docker or its containers. The separate UPS emergency-stop policy is unchanged.
 To remove this override, remove only `shutdown-grace.conf` from that drop-in
 directory and run `systemctl daemon-reload` again.
 
+## Unused Docker image cleanup
+
+`docker-image-cleanup.timer` runs daily at 04:30 with up to 30 minutes of
+random delay under the deployment user's lingering systemd session. It acquires
+the deployment lock (`DOCKER_DEPLOY_LOCK_DIR`), records when each unused image
+is first observed, and removes images unused for seven days
+(`DOCKER_UNUSED_IMAGE_RETENTION_HOURS=168`). Images referenced by any running
+or stopped container and accepted local image IDs in
+`/etc/docker-ops/native-policy.json` are never removed. It does not prune
+containers, volumes, networks, or application data.
+
+```sh
+./scripts/native-deploy/install-docker-image-cleanup.sh
+systemctl --user list-timers docker-image-cleanup.timer
+```
+
 ```sh
 sudo python3 -B -m unittest discover -s scripts/native-deploy -p 'test_*.py'
 python3 scripts/native-deploy/compose.py --admit homepage plex channels-dvr

@@ -1,0 +1,8 @@
+[Unit]
+Description=Remove old unused Docker images from BEN-SERVER
+Documentation=file:///srv/Docker/scripts/native-deploy/README.md
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/srv/Docker/scripts/native-deploy/docker-image-cleanup.sh

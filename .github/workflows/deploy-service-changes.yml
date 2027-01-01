@@ -121,6 +121,10 @@ jobs:
           git -C "$DOCKER_REPO_DIR" show "${{ github.sha }}:scripts/deploy-changed-service-folders.sh" > "$deploy_script"
           bash "$deploy_script" "${{ github.event.before }}" "${{ github.sha }}"
 
+      - name: Install native maintenance timers
+        shell: bash
+        run: /srv/Docker/scripts/native-deploy/install-docker-image-cleanup.sh
+
   deploy-pi:
     name: Deploy Raspberry Pi service folders
     needs: detect-changes
