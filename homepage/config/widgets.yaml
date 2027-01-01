@@ -5,7 +5,7 @@
 - openweathermap:
     label: Weston, FL
     units: imperial
-    apiKey: {{HOMEPAGE_VAR_OPENWEATHERMAP_API_KEY}}
+    apiKey: "{{HOMEPAGE_VAR_OPENWEATHERMAP_API_KEY}}"
     cache: 10
 
 - datetime:
