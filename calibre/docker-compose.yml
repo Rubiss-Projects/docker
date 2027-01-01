@@ -1,6 +1,6 @@
 services:
   calibre:
-    image: lscr.io/linuxserver/calibre:9.20.0@sha256:c70c417326a95bd2c72454c1c50448887af416b45ecc97145a4d7731b7b22612
+    image: lscr.io/linuxserver/calibre:9.22.0@sha256:aa3b09eb53fb97caa3f6ef0c359fc93434ced9f6f89a26f6dd57296ae58da532
     container_name: calibre
     security_opt:
       - seccomp:unconfined # Required for GUI apps
