@@ -48,6 +48,11 @@ services:
         bind:
           create_host_path: false
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     labels:
       - homepage.group=Media Consumption
       - homepage.name=Plex

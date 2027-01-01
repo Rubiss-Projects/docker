@@ -348,6 +348,22 @@ verify_stack_readiness() {
       wait_tcp_port 127.0.0.1 80 120
       wait_container_tcp_port swag 443 120
       ;;
+    *)
+      local container_id container_name
+      local container_ids=()
+      local checked=0
+      mapfile -t container_ids < <(compose ps -a -q 2>/dev/null || true)
+      for container_id in "${container_ids[@]}"; do
+        [[ -n "$container_id" ]] || continue
+        container_name=$(docker inspect -f '{{.Name}}' "$container_id" 2>/dev/null | sed 's:^/::' || true)
+        [[ -n "$container_name" ]] || container_name=$container_id
+        wait_container_ready "$container_name" 180
+        checked=$((checked + 1))
+      done
+      if (( checked == 0 )); then
+        die "$stack_dir has no Compose containers after deploy"
+      fi
+      ;;
   esac
 }
 
@@ -642,20 +658,33 @@ deploy_stack() {
       source "$REPO_DIR/tracearr/upgrade-database.sh"
       run upgrade_tracearr_database
     fi
-    local grafana_started_before=
-    if [[ "$stack_dir" == "grafana" && "$DRY_RUN" != "true" ]]; then
-      grafana_started_before=$(docker inspect -f '{{.State.StartedAt}}' grafana 2>/dev/null || true)
+    local container_started_before=
+    if [[ "$DRY_RUN" != "true" ]]; then
+      case "$stack_dir" in
+        grafana|snmp-exporter|autopulse)
+          container_started_before=$(docker inspect -f '{{.State.StartedAt}}' "$stack_dir" 2>/dev/null || true)
+          ;;
+      esac
     fi
     run compose up -d --build --remove-orphans
 
     if [[ "$DRY_RUN" != "true" ]]; then
       verify_config_mounts "$stack_dir"
+      case "$stack_dir" in
+        snmp-exporter|autopulse)
+          # Compose does not recreate a container for bind-mounted config changes.
+          if [[ -n "$container_started_before" && "$(docker inspect -f '{{.State.StartedAt}}' "$stack_dir" 2>/dev/null || true)" == "$container_started_before" ]]; then
+            compose restart "$stack_dir"
+            log "Restarted $stack_dir to load updated configuration"
+          fi
+          ;;
+      esac
       verify_stack_readiness "$stack_dir"
       case "$stack_dir" in
         grafana)
           # Grafana loads alert provisioning and grafana.ini only at startup,
           # and Compose does not recreate a container for bind-mounted changes.
-          if [[ "$(docker inspect -f '{{.State.StartedAt}}' grafana)" == "$grafana_started_before" ]]; then
+          if [[ -n "$container_started_before" && "$(docker inspect -f '{{.State.StartedAt}}' grafana 2>/dev/null || true)" == "$container_started_before" ]]; then
             compose restart grafana
             log "Restarted Grafana to load provisioning"
           fi

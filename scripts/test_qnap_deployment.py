@@ -25,7 +25,7 @@ compose() {
 }
 docker() {
   printf 'docker %s\n' "$*" >&2
-  if [[ "$*" == 'inspect -f {{.State.StartedAt}} grafana' ]]; then
+  if [[ "$*" == 'inspect -f {{.State.StartedAt}} '* ]]; then
     [[ -f recreated ]] && printf 'new\n' || printf 'old\n'
   fi
   if [[ "$*" == 'exec prometheus promtool check config /etc/prometheus/prometheus.yml' && "$TEST_INVALID" == 1 ]]; then
@@ -88,10 +88,30 @@ deploy_stack "$TEST_STACK"
                 self.assertNotIn('confirmed Prometheus configuration reload', result.stdout)
 
     def test_healthy_exporter_syncs_monitor_without_restarting_swag(self):
-        result = self.deploy('snmp-exporter')
+        result = self.deploy('snmp-exporter', recreated=True)
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertLess(result.stdout.index('ready snmp-exporter'),
                         result.stdout.index('docker exec swag python3 /app/auto-uptime-kuma.py'))
+        self.assertNotIn('restart', result.stdout)
+
+    def test_unchanged_exporter_restarts_before_readiness_without_restarting_swag(self):
+        result = self.deploy('snmp-exporter')
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertLess(result.stdout.index('compose restart snmp-exporter'),
+                        result.stdout.index('ready snmp-exporter'))
+        self.assertLess(result.stdout.index('ready snmp-exporter'),
+                        result.stdout.index('docker exec swag python3 /app/auto-uptime-kuma.py'))
+        self.assertNotIn('restart swag', result.stdout)
+
+    def test_unchanged_autopulse_restarts_to_load_config(self):
+        result = self.deploy('autopulse')
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertLess(result.stdout.index('compose restart autopulse'),
+                        result.stdout.index('ready autopulse'))
+
+    def test_recreated_autopulse_is_not_restarted_again(self):
+        result = self.deploy('autopulse', recreated=True)
+        self.assertEqual(result.returncode, 0, result.stdout)
         self.assertNotIn('restart', result.stdout)
 
     def test_unhealthy_exporter_does_not_sync_monitor(self):
