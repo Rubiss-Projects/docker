@@ -3,6 +3,11 @@ services:
     image: ghcr.io/rubiss-projects/ai-assistant:v1.33.0@sha256:0ebc46bb17b95f712033e7764bee2755b5d3442eb3a2e897efe29b7c8c4a54a1
     container_name: ai-assistant
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     # Let scheduled inference finish within its default 10-minute timeout, plus cleanup.
     stop_grace_period: 11m
     init: true
@@ -69,6 +74,11 @@ services:
     container_name: ai-assistant-browser
     entrypoint: ["node", "/app/dist/src/browserWorker.js"]
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     init: true
     mem_limit: 1g
     memswap_limit: 1g
@@ -94,6 +104,11 @@ services:
     container_name: ai-assistant-reviewer
     entrypoint: ["node", "/app/dist/src/reviewWorker.js"]
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     init: true
     stop_grace_period: 30s
     environment:

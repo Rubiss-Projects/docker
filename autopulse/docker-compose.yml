@@ -29,6 +29,11 @@ services:
     memswap_limit: 256m
     pids_limit: 128
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     networks:
       - proxynet
     labels:

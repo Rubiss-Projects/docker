@@ -15,6 +15,11 @@ services:
       - ./config/snmp.yml:/etc/snmp_exporter/snmp.yml:ro
       - ./config/auth.yml:/etc/snmp_exporter/auth.yml:ro
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]

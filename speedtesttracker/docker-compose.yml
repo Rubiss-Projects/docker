@@ -2,6 +2,11 @@ services:
   speedtest-tracker:
     image: lscr.io/linuxserver/speedtest-tracker:1.17.0@sha256:3f3a5ad975afdc6eb9f85f2b8837b6fc8a785fddb4588f61021e63f12c298037
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     container_name: speedtesttracker
     ports:
       - 8082:80
