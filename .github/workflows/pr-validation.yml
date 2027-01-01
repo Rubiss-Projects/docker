@@ -257,29 +257,82 @@ jobs:
           print("GitHub Actions policy checks passed")
           PY
 
-      - name: Validate YAML syntax
+      - name: Validate YAML and JSON syntax
         shell: bash
         run: |
           set -Eeuo pipefail
-          yaml_files=()
-          while IFS= read -r -d '' path; do
-            case "$path" in
-              .github/*.yml|.github/*.yaml|.github/workflows/*.yml|.github/workflows/*.yaml|docker-compose.yml|compose.yml|compose.yaml|*/docker-compose.yml|*/compose.yml|*/compose.yaml)
-                yaml_files+=("$path")
-                ;;
-            esac
-          done < <(git ls-files -z)
 
-          python3 - "${yaml_files[@]}" <<'PY'
+          python3 - <<'PY'
+          import json
+          import subprocess
           import sys
+          from pathlib import Path
 
           import yaml
 
-          for path in sys.argv[1:]:
-              with open(path, "r", encoding="utf-8", errors="ignore") as handle:
-                  yaml.load(handle, Loader=yaml.BaseLoader)
+          files = subprocess.check_output(["git", "ls-files", "-z"]).decode().split("\0")
+          files = [path for path in files if path and not path.startswith("bitwarden/data/")]
 
-          print(f"YAML syntax checks passed for {len(sys.argv) - 1} files")
+          # Skip git-crypt encrypted files (ciphertext on GitHub Actions).
+          encrypted = set()
+          if files:
+              attrs = subprocess.check_output(
+                  ["git", "check-attr", "-z", "filter", "--", *files]
+              ).decode().split("\0")
+              for i in range(0, len(attrs) - 2, 3):
+                  if attrs[i + 2] == "git-crypt":
+                      encrypted.add(attrs[i])
+
+          yaml_count = 0
+          json_count = 0
+          for path in files:
+              if path in encrypted:
+                  continue
+              if path.endswith((".yml", ".yaml")):
+                  with open(path, "r", encoding="utf-8") as handle:
+                      yaml.load(handle, Loader=yaml.BaseLoader)
+                  yaml_count += 1
+              elif path.endswith(".json"):
+                  json.loads(Path(path).read_text(encoding="utf-8"))
+                  json_count += 1
+
+          print(f"Syntax checks passed for {yaml_count} YAML files and {json_count} JSON files")
+          PY
+
+      - name: Verify git-crypt encryption on protected files
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          python3 - <<'PY'
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          MAGIC = b"\x00GITCRYPT\x00"
+          files = [path for path in subprocess.check_output(["git", "ls-files", "-z"]).decode().split("\0") if path]
+          attrs = subprocess.check_output(
+              ["git", "check-attr", "-z", "filter", "--", *files]
+          ).decode().split("\0")
+
+          checked = 0
+          unencrypted = []
+          for i in range(0, len(attrs) - 2, 3):
+              path, _attr, value = attrs[i], attrs[i + 1], attrs[i + 2]
+              if value != "git-crypt":
+                  continue
+              checked += 1
+              header = Path(path).read_bytes()[:len(MAGIC)]
+              if header != MAGIC:
+                  unencrypted.append(path)
+
+          if unencrypted:
+              print("ERROR: git-crypt protected files committed in plaintext:", file=sys.stderr)
+              for path in unencrypted:
+                  print(f"  {path}", file=sys.stderr)
+              sys.exit(1)
+
+          print(f"Verified git-crypt encryption header on {checked} protected files")
           PY
 
       - name: Validate shell scripts
@@ -296,7 +349,15 @@ jobs:
           shellcheck --shell=bash --severity=error "${shell_files[@]}"
 
       - name: Validate Python syntax
-        run: python3 -m py_compile scripts/*.py
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mapfile -d '' py_files < <(git ls-files -z -- '*.py')
+          if (( ${#py_files[@]} == 0 )); then
+            exit 0
+          fi
+          python3 -m py_compile "${py_files[@]}"
+          printf 'Python syntax checks passed for %d files\n' "${#py_files[@]}"
 
       - name: Validate image pins and weekly update coverage
         run: python3 scripts/check_image_pins.py
@@ -310,14 +371,41 @@ jobs:
       - name: Test infrastructure alert queries and missing telemetry
         run: python3 grafana/test_infrastructure_queries.py
 
-      - name: Test native UPS recording rules
+      - name: Validate Prometheus configuration and native UPS recording rules
         shell: bash
         run: |
           set -Eeuo pipefail
           image=$(python3 -c 'import yaml; print(yaml.safe_load(open("prometheus/docker-compose.yml"))["services"]["prometheus"]["image"])')
+          prom_tmp=$(mktemp -d)
+          trap 'rm -rf "$prom_tmp"' EXIT
+          cp -a prometheus/config/. "$prom_tmp/"
+          printf 'ci-placeholder\n' > "$prom_tmp/kuma-metrics.env.secret"
+          docker run --rm --network none --entrypoint promtool \
+            --mount "type=bind,source=$prom_tmp,target=/etc/prometheus,readonly" \
+            "$image" check config /etc/prometheus/prometheus.yml
           docker run --rm --network none --entrypoint promtool \
             --mount "type=bind,source=$PWD/prometheus,target=/workspace/prometheus,readonly" \
             "$image" test rules /workspace/prometheus/tests/native-ups.test.yml
+
+      - name: Validate SWAG Nginx configuration
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          image=$(python3 -c 'import yaml; print(yaml.safe_load(open("swag/docker-compose.yml"))["services"]["swag"]["image"])')
+          swag_tmp=$(mktemp -d)
+          trap 'rm -rf "$swag_tmp"' EXIT
+          mkdir -p "$swag_tmp/nginx" "$swag_tmp/keys" "$swag_tmp/log/nginx"
+          cp -a swag/config/nginx/. "$swag_tmp/nginx/"
+          docker run --rm --network none --entrypoint sh \
+            --mount "type=bind,source=$swag_tmp,target=/config" \
+            "$image" -ec '
+              openssl req -x509 -newkey rsa:2048 -keyout /config/keys/cert.key -out /config/keys/cert.crt -days 1 -nodes -subj /CN=localhost 2>/dev/null
+              mkdir -p /tmp/nginx /tmp/nginx-proxy /tmp/nginx-fastcgi /tmp/nginx-uwsgi /tmp/nginx-scgi /tmp/nginx-proxy-cache /tmp/nginx-fcgi-cache /tmp/nginx-scgi-cache /tmp/nginx-uwsgi-cache
+              nginx -t -c /config/nginx/nginx.conf
+            '
+
+      - name: Test Recyclarr Beerus policy
+        run: python3 -m unittest discover -s recyclarr -p 'test_*.py'
 
       - name: Test Transmission functional health probe
         run: python3 -m unittest discover -s transmission/scripts -p 'test_rpc_health.py'
