@@ -29,9 +29,9 @@ Override the seven-day retention window for a manual run (in hours):
 DOCKER_UNUSED_IMAGE_RETENTION_HOURS=336 ./pi/scripts/docker-image-cleanup.sh
 ```
 
-## Docker API access (`setup_docker_api.sh` deprecated)
+## Docker API access
 
-`setup_docker_api.sh` exposes the raw, unauthenticated Docker daemon on
-`tcp://0.0.0.0:2375` and is deprecated. Use the read-only `pi/socket-proxy`
-stack (`192.168.50.216:23750`) instead; see `pi/socket-proxy/AGENTS.md` for the
-zero-downtime cutover steps.
+The legacy `setup_docker_api.sh` script (which exposed raw unauthenticated
+`dockerd` on `tcp://0.0.0.0:2375`) has been removed. Homepage uses the
+read-only `pi/socket-proxy` stack (`192.168.50.216:23750`); see
+`pi/socket-proxy/AGENTS.md`.
