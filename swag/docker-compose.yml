@@ -22,7 +22,11 @@ services:
       - STAGING=${STAGING}
       - DISABLE_F2B=${DISABLE_F2B}
       - SWAG_AUTORELOAD=${SWAG_AUTORELOAD}
-      - DOCKER_MODS=linuxserver/mods:swag-dashboard|linuxserver/mods:swag-ondemand|linuxserver/mods:universal-docker|linuxserver/mods:swag-auto-uptime-kuma
+      # Pin mods to ghcr.io directly: LinuxServer's lscr.io probe omits the OCI
+      # image-index Accept header and falsely falls back to a Docker Hub token
+      # for multi-arch/attested mods (swag-dashboard, universal-docker).
+      - DOCKER_MODS=ghcr.io/linuxserver/mods:swag-dashboard|ghcr.io/linuxserver/mods:swag-ondemand|ghcr.io/linuxserver/mods:universal-docker|ghcr.io/linuxserver/mods:swag-auto-uptime-kuma
+      - DOCKER_MODS_FORCE_REGISTRY=true
       - DOCKER_HOST=tcp://socket-proxy:2375
       - UPTIME_KUMA_URL=http://uptime-kuma:3001/
       - UPTIME_KUMA_API_VERSION=2
