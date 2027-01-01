@@ -13,6 +13,7 @@ services:
       - LOG_LEVEL=info
     ports:
       # Dedicated LAN port so cutover from raw dockerd :2375 has zero port collision.
+      # Intentionally uses an isolated default network (ben-pi has no shared proxynet).
       - "192.168.50.216:23750:2375"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
