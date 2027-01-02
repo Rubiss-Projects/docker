@@ -1,6 +1,6 @@
 services:
   n8n:
-    image: n8nio/n8n:3.7.6@sha256:159f0a34add1ebc16dfc788997f2c2d7efafc505527ce735564245520df7d7b4
+    image: n8nio/n8n:3.7.8@sha256:17c429f174cac6406a9a6167323bbe1e27716df09cab6e170cfba20384d2ebce
     container_name: n8n
     restart: unless-stopped
     healthcheck:
