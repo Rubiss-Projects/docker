@@ -1,6 +1,6 @@
 services:
   swag:
-    image: lscr.io/linuxserver/swag:5.12.1@sha256:b5c736ed4d4705be9f5e083d72f86251f5f80f8bf3eaaa6e21c26816095cdbb5
+    image: lscr.io/linuxserver/swag:5.12.1@sha256:28df278d45f724970a1174e98dc6500b69fa75e4c3beee135107c7601b508691
     container_name: swag
     cap_add:
       - NET_ADMIN
