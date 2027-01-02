@@ -1,0 +1,44 @@
+services:
+  html-server:
+    image: ghcr.io/lawwu/html-server:0.44.1@sha256:1d1caee8a4e46e0deb1f9f30f009ffa438fe2511053605121995eade4348ab70
+    container_name: html-server
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    user: "1000:1000"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 512m
+    memswap_limit: 512m
+    pids_limit: 100
+    env_file:
+      - path: .env
+      - path: .env.secret
+        required: false
+    volumes:
+      - ./data:/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8765/healthz').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    networks: [proxynet]
+    labels:
+      - homepage.group=Infrastructure
+      - homepage.name=HTML Server
+      - homepage.icon=mdi-file-code-outline
+      - homepage.href=https://pages.benlawson.dev/
+      - homepage.siteMonitor=http://html-server:8765/healthz
+      - homepage.description=Self-hosted HTML, Markdown, and notebook publishing
+      - swag.uptime-kuma.enabled=true
+      - swag.uptime-kuma.monitor.url=http://html-server:8765/healthz
+      - swag.uptime-kuma.monitor.parent=Infrastructure
+
+networks:
+  proxynet:
+    external: true
+    name: proxynet
